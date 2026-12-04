@@ -4,7 +4,7 @@ import { Note, Chord } from 'tonal';
 import type { ScoreDocument, ScoreEvent } from './types/score';
 import { GrandStaffCanvas } from './components/GrandStaffCanvas';
 import { audioEngine } from './engine/audioEngine';
-
+import { searchMotif } from './engine/motifSearch';
 let rangeStartBar = 0;
 let rangeEndBar = 999;
 const INITIAL_SCORE: ScoreDocument = {
@@ -86,6 +86,10 @@ export default function App() {
       return INITIAL_SCORE;
     }));
   const scoreMeasures = score.parts?.[0]?.measures ?? [];
+  const [motifInput, setMotifInput] = useState('60, 62, 64');
+  const [findTransposed, setFindTransposed] = useState(false);
+const [motifMatches, setMotifMatches] = useState<ReturnType<typeof searchMotif>>([]);
+const [motifMessage, setMotifMessage] = useState('');
   const totalScoreNotes = scoreMeasures.reduce(
     (sum, measure) => sum + measure.events.reduce(
       (count, event) => count + event.notes.length, 0
@@ -1346,7 +1350,31 @@ const handleMoveBar = (dir: -1 | 1) => {
       return next;
     });
   };
+const handleMotifSearch = () => {
+  const motif = motifInput
+    .split(',')
+    .map((value) => Number(value.trim()));
 
+  if (
+    motif.length === 0 ||
+    motif.some((pitch) => !Number.isInteger(pitch) || pitch < 0 || pitch > 127)
+  ) {
+    setMotifMessage('Enter valid MIDI pitches, separated by commas.');
+    setMotifMatches([]);
+    return;
+  }
+
+  const matches = searchMotif(score, motif, {
+  transposed: findTransposed,
+});
+
+  setMotifMatches(matches);
+  setMotifMessage(
+    matches.length
+      ? `Found ${matches.length} matching occurrence(s).`
+      : 'No matching motif found.',
+  );
+};
   const handlePlay = () => {
     if (isPlaying) return;
     setIsPlaying(true);
@@ -1355,6 +1383,40 @@ const handleMoveBar = (dir: -1 | 1) => {
 
   return (
     <div style={{ maxWidth: 900, margin: '0 auto', padding: '12px', fontFamily: 'system-ui, sans-serif' }}>
+      <div style={{ marginBottom: '16px', padding: '12px', border: '1px solid #94a3b8', borderRadius: '10px' }}>
+  <h3>Motif Search</h3>
+  <p>Enter MIDI pitches separated by commas:</p>
+
+  <input
+    value={motifInput}
+    onChange={(event) => setMotifInput(event.target.value)}
+    placeholder="Example: 60, 62, 64"
+    style={{ width: '100%', padding: '10px', margin: '8px 0', boxSizing: 'border-box' }}
+  />
+<label style={{ display: 'block', margin: '8px 0' }}>
+  <input
+    type="checkbox"
+    checked={findTransposed}
+    onChange={(event) => setFindTransposed(event.target.checked)}
+  />
+  {' '}Find transposed versions
+</label>
+  <button onClick={handleMotifSearch}>
+    Search Score
+  </button>
+
+  {motifMessage && <p>{motifMessage}</p>}
+
+  {motifMatches.length > 0 && (
+    <ol>
+      {motifMatches.map((match, index) => (
+        <li key={`${match.partIndex}-${match.eventIds[0]}-${index}`}>
+          Measure {match.measureNumber}, staff {match.staffIndex + 1}
+        </li>
+      ))}
+    </ol>
+  )}
+</div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
         <div>
           <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Piano Engraver v0.1</h2>
