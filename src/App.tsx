@@ -73,7 +73,24 @@ const DURATIONS = [
   { label: 'Eighth', symbol: '♪', ticks: 480 },
 ];
 
+const REST_SYMBOLS: Record<number, string> = {
+  3840: '𝄻',
+  1920: '𝄼',
+  960: '𝄽',
+  480: '𝄾',
+};
+
 export default function App() {
+  const [theme, setTheme] = useState<'light' | 'dark' | 'amoled' | 'system'>(() => {
+    const saved = localStorage.getItem('piano-engraver-theme');
+    return saved === 'light' || saved === 'dark' || saved === 'amoled' || saved === 'system'
+      ? saved : 'light';
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('piano-engraver-theme', theme);
+  }, [theme]);
   // @ts-nocheck
 
   const setRangeStartBar = (v: number) => { rangeStartBar = v; };
@@ -840,6 +857,7 @@ const playbackTimersRef = useRef<number[]>([]);
 
   
   const [compactToolbar, setCompactToolbar] = useState<boolean>(false);
+  const [activeRibbonTab, setActiveRibbonTab] = useState<'Home' | 'Note Input' | 'Notations' | 'Measures' | 'Chords' | 'View' | 'Advanced'>('Home');
   const [rootNote, setRootNote] = useState<string>("C");
 
   const handleDuplicateBar = () => {
@@ -1414,7 +1432,56 @@ const handleRhythmSearch = () => {
   };
 
   return (
-    <div style={{ maxWidth: 900, margin: '0 auto', padding: '12px', fontFamily: 'system-ui, sans-serif' }}>
+    <div className="app-shell" style={{ width: '100%', maxWidth: 1360, margin: '0 auto', padding: 'clamp(12px, 2vw, 24px)', boxSizing: 'border-box', fontFamily: 'system-ui, sans-serif', background: 'var(--bg)', color: 'var(--text)', minHeight: '100vh' }}>
+      <header className="app-header" style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: '16px', flexWrap: 'wrap', padding: '14px 18px',
+        marginBottom: '18px', background: 'var(--panel)',
+        border: '1px solid var(--border)', borderRadius: '12px',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ width: '42px', height: '42px', display: 'grid',
+            placeItems: 'center', borderRadius: '10px', background: '#1d4ed8',
+            color: '#fff', fontSize: '23px', fontWeight: 800 }}>♫</div>
+          <div>
+            <div style={{ fontSize: '19px', fontWeight: 800 }}>Piano Engraver</div>
+            <div style={{ fontSize: '11px', color: 'var(--muted, #64748b)' }}>Music notation studio · v0.1</div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <input ref={jsonInputRef} type="file" accept=".json,application/json"
+            onChange={handleImportJson} style={{ display: 'none' }} />
+          <button type="button" onClick={() => jsonInputRef.current?.click()}
+            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontWeight: 650 }}>
+            Open
+          </button>
+          <button type="button" onClick={handleExportJson}
+            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid #2563eb', background: '#2563eb', color: '#fff', fontWeight: 700 }}>
+            Save Backup
+          </button>
+          <button type="button" onClick={handleUndo}
+            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontWeight: 650 }}>
+            ↶ Undo
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+          <label htmlFor="app-theme" style={{ fontSize: '13px', fontWeight: 650 }}>Appearance</label>
+          <select id="app-theme" value={theme}
+            onChange={(e) => setTheme(e.target.value as 'light' | 'dark' | 'amoled' | 'system')}
+            style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)' }}>
+            <option value="light">☀️ Light</option>
+            <option value="dark">🌙 Dark</option>
+            <option value="amoled">🌑 AMOLED</option>
+            <option value="system">📱 System</option>
+          </select>
+        </div>
+      </header>
+
+      <div className="workspace-layout">
+      <aside className="analysis-sidebar">
       <div style={{ marginBottom: '16px', padding: '12px', border: '1px solid #94a3b8', borderRadius: '10px' }}>
   <h3>Motif Search</h3>
   <p>Enter MIDI pitches separated by commas:</p>
@@ -1449,8 +1516,10 @@ const handleRhythmSearch = () => {
     </ol>
   )}
 </div>
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-      <div style={{
+      </aside>
+      <aside className="analysis-sidebar analysis-sidebar-right">
+      <div className="editor-top-layout">
+      <div className="rhythm-search-panel" style={{
         marginBottom: '18px',
         padding: '16px',
         border: '1px solid #cbd5e1',
@@ -1497,6 +1566,40 @@ const handleRhythmSearch = () => {
           ))}
         </div>
 
+        <p style={{ margin: '0 0 8px', color: '#475569', fontSize: '0.9rem' }}>
+          Add a rest:
+        </p>
+
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gap: '8px',
+          margin: '0 0 18px',
+        }}>
+          {DURATIONS.map((duration) => (
+            <button
+              key={`rest-${duration.ticks}`}
+              onClick={() => setRhythmSequence((prev) => [...prev, -duration.ticks])}
+              style={{
+                padding: '10px 4px',
+                border: '1px solid #cbd5e1',
+                borderRadius: '9px',
+                background: '#fff7ed',
+                color: '#9a3412',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              <span style={{ display: 'block', fontSize: '1.5rem' }}>
+                {REST_SYMBOLS[duration.ticks]}
+              </span>
+              <span style={{ fontSize: '0.8rem' }}>
+                {duration.label} rest
+              </span>
+            </button>
+          ))}
+        </div>
+
         <div style={{
           padding: '12px',
           border: '1px solid #cbd5e1',
@@ -1517,11 +1620,12 @@ const handleRhythmSearch = () => {
           }}>
             {rhythmSequence.length === 0 ? (
               <span style={{ color: '#64748b', fontSize: '0.9rem' }}>
-                No notes selected yet
+                No rhythm events selected yet
               </span>
             ) : (
               rhythmSequence.map((ticks, index) => {
-                const duration = DURATIONS.find((d) => d.ticks === ticks);
+                const isRest = ticks < 0;
+                const duration = DURATIONS.find((d) => d.ticks === Math.abs(ticks));
                 return (
                   <div
                     key={`${ticks}-${index}`}
@@ -1538,10 +1642,10 @@ const handleRhythmSearch = () => {
                     }}
                   >
                     <span style={{ fontSize: '1.6rem', lineHeight: 1.3 }}>
-                      {duration?.symbol ?? '?'}
+                      {isRest ? REST_SYMBOLS[Math.abs(ticks)] : duration?.symbol ?? '?'}
                     </span>
                     <span style={{ fontSize: '0.7rem', color: '#475569' }}>
-                      {duration?.label ?? 'Unknown'}
+                      {isRest ? `${duration?.label ?? 'Unknown'} rest` : duration?.label ?? 'Unknown'}
                     </span>
                   </div>
                 );
@@ -1630,16 +1734,18 @@ const handleRhythmSearch = () => {
           </ol>
         )}
       </div>
-<div>
-          <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Piano Engraver v0.1</h2>
+      </div>
+      </aside>
+      <main className="editor-main">
+<div className="editor-heading">
+        <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Piano Engraver v0.1</h2>
           <span style={{ fontSize: '0.85rem', color: '#4b5563' }}>
             Beat 1 Harmony: <strong>{detectedChords[0] || (beatOneNotes.length ? beatOneNotes.join(', ') : 'Empty')}</strong>
           </span>
         </div>
 
-        <div style={{ display: 'flex', gap: '8px' }}>
-          <button
-            onClick={handleUndo}
+        <div className="editor-actions">
+          <button onClick={handleUndo}
             style={{ padding: '10px 16px', background: '#475569', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600 }}
           >
             Undo
@@ -1670,14 +1776,13 @@ const handleRhythmSearch = () => {
             Clear
           </button>
         </div>
-      </div>
 
       <div className="no-print" style={{ marginTop: "8px", padding: "6px 10px", borderRadius: "8px", background: "#f1f5f9", fontSize: "12px", color: "#334155", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
           <span>Bars: <strong>{score?.measures?.length ?? 1}</strong> • Active Bar: <strong>{rangeStartBar + 1}</strong> • Staff: <strong>{activeStaff === 0 ? "Treble" : "Bass"}</strong></span>
           <span>Notes: <strong>{totalScoreNotes}</strong></span> • <span>Meter: <strong>{String(timeSignature ?? "4/4")}</strong></span> • <span>BPM: <strong>{tempoBpm}</strong></span> • <span>Quiz: <strong>{quizScore}/{quizAttempts}</strong></span> • <span>Streak: <strong>{quizStreak}</strong></span> • <span>Articulation: <strong>{activeArticulation}</strong> • Tie: <strong>{tieNextNote ? "ON" : "OFF"}</strong></span>
         </div>
         {statusMsg && <div style={{ color: "#b45309", marginBottom: 8, fontSize: "0.85rem" }}>{statusMsg}</div>}
-      <div className="no-print" style={{ marginBottom: '12px', padding: '10px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '10px' }}>
+      <div className="no-print piano-keyboard-dock" style={{ marginBottom: '12px', padding: '10px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '10px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px', flexWrap: 'wrap' }}>
             <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
               Piano Keyboard ({pianoKeys[0]?.pitch}–{pianoKeys[pianoKeys.length - 1]?.pitch}) • Auto-saved
@@ -1825,7 +1930,93 @@ const handleRhythmSearch = () => {
             />
           </label>
         </div>
-        <div className="no-print" style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap', alignItems: 'center', padding: '8px 10px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
+      <section className="editor-tools">
+      <div className="editor-ribbon-heading">
+        <strong>Editing Ribbon</strong>
+        <span>Measures · Notes · Chords · Templates · Advanced</span>
+      </div>
+                <div className="ribbon-tabs" style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', borderBottom: '2px solid #cbd5e1', paddingBottom: '7px', marginBottom: '10px' }}>
+          {(['Home', 'Note Input', 'Notations', 'Measures', 'Chords', 'View', 'Advanced'] as const).map((tab) => (
+            <button key={tab} type="button" onClick={() => setActiveRibbonTab(tab)}
+              aria-pressed={activeRibbonTab === tab}
+              style={{ padding: '9px 14px', border: '1px solid #cbd5e1', borderBottom: activeRibbonTab === tab ? '3px solid #2563eb' : '1px solid #cbd5e1', borderRadius: '7px 7px 0 0', background: activeRibbonTab === tab ? '#eaf2ff' : '#f8fafc', color: activeRibbonTab === tab ? '#1d4ed8' : '#334155', fontWeight: 700, cursor: 'pointer' }}>
+              {tab}
+            </button>
+          ))}
+        </div>
+        <div className="ribbon-panel" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', padding: '12px', marginBottom: '10px', minHeight: '58px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
+          {activeRibbonTab === 'Home' && <>
+            <button onClick={handleLoadScaleTemplate}>C Scale Template</button>
+            <button onClick={handleLoadAlbertiTemplate}>Alberti Template</button>
+            <button onClick={handleLoadCadenceTemplate}>I–IV–V–I Cadence</button>
+            <button onClick={() => handleTransposeSemitones(-1)}>−1 Semitone</button>
+            <button onClick={() => handleTransposeSemitones(1)}>+1 Semitone</button>
+            <button onClick={handleCopyBar}>Copy Bar</button>
+            <button onClick={handlePasteBar}>Paste Bar</button>
+            {[1, 2, 3].map((slot) => <button key={slot} onClick={() => handleSaveSlot(slot)}>Save S{slot}</button>)}
+            {[1, 2, 3].map((slot) => <button key={slot} onClick={() => handleLoadSlot(slot)}>Load S{slot}</button>)}
+          </>}
+          {activeRibbonTab === 'Note Input' && <>
+            {DURATIONS.map((d) => <button key={d.ticks} onClick={() => { setChordStackMode(false); setSelectedDuration(d.ticks); }}
+              style={{ fontWeight: selectedDuration === d.ticks ? 800 : 500, background: selectedDuration === d.ticks ? '#dbeafe' : '#fff' }}>{d.label}</button>)}
+            <button onClick={handleAddRest}>＋ Add Rest</button>
+            <button onClick={() => handleShiftLastNoteOctave(-1)}>Last Note −8va</button>
+            <button onClick={() => handleShiftLastNoteOctave(1)}>Last Note +8va</button>
+            <button onClick={() => handleSetLastEventDuration(960)}>Last: Quarter</button>
+            <button onClick={() => handleSetLastEventDuration(1920)}>Last: Half</button>
+            <button onClick={() => handleSetLastEventDuration(3840)}>Last: Whole</button>
+            <button onClick={() => handleScaleLastDuration(0.5)}>Halve Last Duration</button>
+            <button onClick={() => handleScaleLastDuration(2)}>Double Last Duration</button>
+            <button onClick={handleDuplicateLastEvent}>Duplicate Last Note</button>
+            <button onClick={handlePopLastEvent}>Remove Last Note</button>
+          </>}
+          {activeRibbonTab === 'Notations' && <>
+            {(['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const).map((dyn) =>
+              <button key={dyn} onClick={() => applyMeasureDynamic(dyn)}>{dyn}</button>)}
+            <button onClick={toggleMeasurePedal}>Pedal</button>
+            {(['none', 'staccato', 'accent', 'tenuto'] as const).map((art) =>
+              <button key={art} onClick={() => toggleLastEventModifier('articulation', art)}>
+                {art === 'none' ? 'Plain' : art}
+              </button>)}
+            <button onClick={() => toggleLastEventModifier('tie')}>Tie</button>
+            <button onClick={handleCycleBarDynamic}>Cycle Dynamic</button>
+          </>}
+          {activeRibbonTab === 'Measures' && <>
+            <button onClick={handlePrevBar}>◀ Previous Bar</button>
+            <button onClick={handleNextBar}>Next Bar ▶</button>
+            <button onClick={handleInsertMeasureAfter}>＋ Insert Bar</button>
+            <button onClick={handleDuplicateBar}>Duplicate Bar</button>
+            <button onClick={handleMoveBar.bind(null, -1)}>Move Bar ◀</button>
+            <button onClick={handleMoveBar.bind(null, 1)}>Move Bar ▶</button>
+            <button onClick={handleClearCurrentBar}>Clear Bar</button>
+            <button onClick={handleDeleteMeasure}>Delete Bar</button>
+            <button onClick={handleSwapBarStaves}>Swap Staves</button>
+            <button onClick={() => setAutoAdvanceBar(v => !v)}>Auto Advance: {autoAdvanceBar ? 'ON' : 'OFF'}</button>
+          </>}
+          {activeRibbonTab === 'Chords' && <>
+            <button onClick={() => handleInsertChordPreset('maj')}>＋ Major</button>
+            <button onClick={() => handleInsertChordPreset('min')}>＋ Minor</button>
+            <button onClick={() => handleInsertChordPreset('dom7')}>＋ Dominant 7</button>
+            <label>Root note
+              <select value={rootNote} onChange={e => setRootNote(e.target.value)}>
+                {['C', 'D', 'E', 'F', 'G', 'A', 'B', 'Bb', 'Eb', 'F#'].map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            <button onClick={() => handleInsertScaleOrArp('scale')}>＋ Insert Scale</button>
+            <button onClick={() => handleInsertScaleOrArp('arp')}>＋ Insert Arpeggio</button>
+            <button onClick={() => setChordStackMode(v => !v)}>{chordStackMode ? 'Chord Stacking ON' : 'Stack Chord'}</button>
+          </>}
+          {activeRibbonTab === 'View' && <>
+            <button onClick={() => setPrintPreviewMode(v => !v)}>{printPreviewMode ? 'Exit Sheet View' : 'Sheet View'}</button>
+            <button onClick={() => setShowNoteLabels(v => !v)}>{showNoteLabels ? 'Hide Note Labels' : 'Show Note Labels'}</button>
+            <button onClick={() => setActiveStaff(0)}>Treble Staff</button>
+            <button onClick={() => setActiveStaff(1)}>Bass Staff</button>
+            <button onClick={() => setCompactToolbar(v => !v)}>{compactToolbar ? 'Full Bar' : 'Compact Bar'}</button>
+          </>}
+          {activeRibbonTab === 'Advanced' && <span style={{ color: '#475569', fontSize: '13px' }}>All original editing controls are available below.</span>}
+        </div>
+        {activeRibbonTab === 'Advanced' && (
+<div className="no-print" style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap', alignItems: 'center', padding: '8px 10px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
           <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>Bar {rangeStartBar + 1} Expression:</span>
           {(['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const).map((dyn) => (
             <button
@@ -1982,6 +2173,8 @@ const handleRhythmSearch = () => {
             Shortcuts: A–G enter notes • Space Play/Stop • Ctrl+Z Undo
           </span>
         </div>
+        )}
+      </section>
         {(measureMarkings[rangeStartBar]?.dynamic || measureMarkings[rangeStartBar]?.pedal) && (
           <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 8px 4px', fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
             <span style={{ fontStyle: 'italic' }}>
@@ -2090,6 +2283,23 @@ const handleRhythmSearch = () => {
           ))}
         </div>
 
+        <button
+          onClick={handleAddRest}
+          style={{
+            width: '100%',
+            padding: '12px',
+            marginBottom: '10px',
+            borderRadius: '8px',
+            border: '1px solid #64748b',
+            background: '#f1f5f9',
+            color: '#1e293b',
+            fontWeight: 700,
+            fontSize: '0.95rem',
+          }}
+        >
+          + Add Rest
+        </button>
+
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '6px' }}>
           {PITCH_CLASSES.map((pc) => (
             <button
@@ -2109,7 +2319,8 @@ const handleRhythmSearch = () => {
             </button>
           ))}
         </div>
-      </div>
+      </div>      </main>
+    </div>
     </div>
   );
 }

@@ -210,17 +210,8 @@ export const GrandStaffCanvas: React.FC<Props> = ({
   }, [score, width, showNoteLabels, highlightedEventIds]);
 
   return (
-    <div
-      style={{
-        background: '#ffffff',
-        color: '#111827',
-        borderRadius: '12px',
-        boxShadow: '0 4px 16px rgba(0,0,0,0.08)',
-        overflowX: 'auto',
-        padding: '8px',
-        minHeight: '120px',
-      }}
-    >
+    <div className="score-stage">
+      <div className="score-paper">
       {renderError && (
         <div
           style={{
@@ -234,6 +225,7 @@ export const GrandStaffCanvas: React.FC<Props> = ({
       )}
 
       <div ref={containerRef} />
+      </div>
     </div>
   );
 };
