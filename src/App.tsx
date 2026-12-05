@@ -7,6 +7,13 @@ import { audioEngine } from './engine/audioEngine';
 import { searchMotif } from './engine/motifSearch';
 let rangeStartBar = 0;
 let rangeEndBar = 999;
+const createEventId = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `event-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+};
+
 const INITIAL_SCORE: ScoreDocument = {
   id: 'proto-1',
   title: 'Grand Staff Prototype',
@@ -274,7 +281,7 @@ const [motifMessage, setMotifMessage] = useState('');
       );
 
       const newEvent: ScoreEvent = {
-        id: crypto.randomUUID(),
+        id: createEventId(),
         startTick,
         durationTicks: dur,
         staffIndex: activeStaff,
@@ -320,7 +327,7 @@ const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
           if (sIdx === 0) {
             st.events = [
               {
-                id: crypto.randomUUID(),
+                id: createEventId(),
                 durationTicks: 3840,
                 notes: pitchesForStaff.map((p) => ({ pitch: p })),
               },
@@ -1134,7 +1141,7 @@ const handleMoveBar = (dir: -1 | 1) => {
 
       measure.events.push({
         ...structuredClone(lastEvent),
-        id: crypto.randomUUID(),
+        id: createEventId(),
         startTick: nextStart,
       });
 
@@ -1269,7 +1276,7 @@ const handleMoveBar = (dir: -1 | 1) => {
           return prev;
         }
         const newEvent: ScoreEvent = {
-          id: crypto.randomUUID(),
+          id: createEventId(),
           startTick: usedTicks,
           durationTicks: selectedDuration,
           staffIndex: activeStaff,
@@ -1308,7 +1315,7 @@ const handleMoveBar = (dir: -1 | 1) => {
       }
 
       const newRest: ScoreEvent = {
-        id: crypto.randomUUID(),
+        id: createEventId(),
         startTick: usedTicks,
         durationTicks: selectedDuration,
         staffIndex: activeStaff,
@@ -1799,7 +1806,7 @@ const handleMotifSearch = () => {
             />
           </div>
         </div>
-        <GrandStaffCanvas score={score} width={containerWidth}  showNoteLabels={showNoteLabels} />
+        <GrandStaffCanvas score={score} width={containerWidth} showNoteLabels={showNoteLabels} highlightedEventIds={motifMatches.flatMap((match) => match.eventIds)} />
 
       <div style={{ marginTop: '14px', background: '#f3f4f6', padding: '12px', borderRadius: '12px' }}>
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
