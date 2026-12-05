@@ -125,3 +125,70 @@ export function searchMotif(
 
   return matches;
 }
+export interface RhythmSearchOptions {
+  proportional?: boolean;
+  staffIndex?: 0 | 1;
+}
+
+export function searchRhythm(
+  score: ScoreDocument,
+  rhythm: number[],
+  options: RhythmSearchOptions = {},
+): MotifMatch[] {
+  if (
+    rhythm.length === 0 ||
+    rhythm.some((duration) => !Number.isFinite(duration) || duration <= 0)
+  ) {
+    return [];
+  }
+
+  const events = getEvents(score, options.staffIndex);
+  const groups = new Map<string, typeof events>();
+
+  for (const item of events) {
+    const key = `${item.partIndex}:${item.event.staffIndex}:${item.event.voice}`;
+    const group = groups.get(key) ?? [];
+    group.push(item);
+    groups.set(key, group);
+  }
+
+  const matches: MotifMatch[] = [];
+
+  for (const group of groups.values()) {
+    for (let start = 0; start <= group.length - rhythm.length; start++) {
+      const candidate = group
+        .slice(start, start + rhythm.length)
+        .map((item) => item.event.durationTicks);
+
+      const matchesExactly = candidate.every(
+        (duration, index) => duration === rhythm[index],
+      );
+
+      const matchesProportionally =
+        options.proportional === true &&
+        rhythm.length > 1 &&
+        candidate.every((duration, index) => {
+          const candidateRatio = duration / candidate[0];
+          const motifRatio = rhythm[index] / rhythm[0];
+
+          return Math.abs(candidateRatio - motifRatio) < 0.000001;
+        });
+
+      if (!matchesExactly && !matchesProportionally) continue;
+
+      const matchedItems = group.slice(start, start + rhythm.length);
+
+      matches.push({
+        partIndex: matchedItems[0].partIndex,
+        staffIndex: matchedItems[0].event.staffIndex,
+        measureNumber: matchedItems[0].measureNumber,
+        eventIds: matchedItems.map((item) => item.event.id),
+        startTick: matchedItems[0].event.startTick,
+        pitches: matchedItems.map((item) => item.event.notes[0]?.midi ?? 0),
+      });
+    }
+  }
+
+  return matches;
+}
+

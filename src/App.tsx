@@ -4,7 +4,7 @@ import { Note, Chord } from 'tonal';
 import type { ScoreDocument, ScoreEvent } from './types/score';
 import { GrandStaffCanvas } from './components/GrandStaffCanvas';
 import { audioEngine } from './engine/audioEngine';
-import { searchMotif } from './engine/motifSearch';
+import { searchMotif, searchRhythm } from './engine/motifSearch';
 let rangeStartBar = 0;
 let rangeEndBar = 999;
 const createEventId = (): string => {
@@ -97,6 +97,11 @@ export default function App() {
   const [findTransposed, setFindTransposed] = useState(false);
 const [motifMatches, setMotifMatches] = useState<ReturnType<typeof searchMotif>>([]);
 const [motifMessage, setMotifMessage] = useState('');
+const [rhythmInput, setRhythmInput] = useState('960, 480, 480');
+const [rhythmSequence, setRhythmSequence] = useState<number[]>([]);
+const [proportionalRhythm, setProportionalRhythm] = useState(false);
+const [rhythmMatches, setRhythmMatches] = useState<ReturnType<typeof searchRhythm>>([]);
+const [rhythmMessage, setRhythmMessage] = useState('');
   const totalScoreNotes = scoreMeasures.reduce(
     (sum, measure) => sum + measure.events.reduce(
       (count, event) => count + event.notes.length, 0
@@ -1382,6 +1387,26 @@ const handleMotifSearch = () => {
       : 'No matching motif found.',
   );
 };
+const handleRhythmSearch = () => {
+  const rhythm = rhythmSequence;
+
+  if (rhythm.length === 0) {
+    setRhythmMessage('Select at least one note value first.');
+    setRhythmMatches([]);
+    return;
+  }
+
+  const matches = searchRhythm(score, rhythm, {
+    proportional: proportionalRhythm,
+  });
+
+  setRhythmMatches(matches);
+  setRhythmMessage(
+    matches.length
+      ? `Found ${matches.length} matching rhythm(s).`
+      : 'No matching rhythm found.',
+  );
+};
   const handlePlay = () => {
     if (isPlaying) return;
     setIsPlaying(true);
@@ -1425,7 +1450,57 @@ const handleMotifSearch = () => {
   )}
 </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-        <div>
+      <div style={{ marginBottom: '16px', padding: '12px', border: '1px solid #0d9488', borderRadius: '10px' }}>
+        <h3>Rhythm Search</h3>
+        <p>Select the note values you want to search for:</p>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', margin: '12px 0' }}>
+          {DURATIONS.map((duration) => (
+            <button
+              key={duration.ticks}
+              onClick={() => setRhythmSequence((prev) => [...prev, duration.ticks])}
+            >
+              {duration.label}
+            </button>
+          ))}
+        </div>
+
+        <p>
+          Selected: {rhythmSequence.map((ticks) =>
+            DURATIONS.find((d) => d.ticks === ticks)?.label
+          ).join(' → ') || 'None'}
+        </p>
+
+        <button onClick={() => setRhythmSequence([])}>
+          Clear
+        </button>
+
+        <label style={{ display: 'block', margin: '8px 0' }}>
+          <input
+            type="checkbox"
+            checked={proportionalRhythm}
+            onChange={(event) => setProportionalRhythm(event.target.checked)}
+          />
+          {' '}Find proportional rhythms
+        </label>
+
+        <button onClick={handleRhythmSearch}>
+          Search Rhythm
+        </button>
+
+        {rhythmMessage && <p>{rhythmMessage}</p>}
+
+        {rhythmMatches.length > 0 && (
+          <ol>
+            {rhythmMatches.map((match, index) => (
+              <li key={`${match.partIndex}-${match.eventIds[0]}-${index}`}>
+                Measure {match.measureNumber}, staff {match.staffIndex + 1}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>        
+<div>
           <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Piano Engraver v0.1</h2>
           <span style={{ fontSize: '0.85rem', color: '#4b5563' }}>
             Beat 1 Harmony: <strong>{detectedChords[0] || (beatOneNotes.length ? beatOneNotes.join(', ') : 'Empty')}</strong>
@@ -1806,7 +1881,15 @@ const handleMotifSearch = () => {
             />
           </div>
         </div>
-        <GrandStaffCanvas score={score} width={containerWidth} showNoteLabels={showNoteLabels} highlightedEventIds={motifMatches.flatMap((match) => match.eventIds)} />
+        <GrandStaffCanvas
+          score={score}
+          width={containerWidth}
+          showNoteLabels={showNoteLabels}
+          highlightedEventIds={[
+            ...motifMatches.flatMap((match) => match.eventIds),
+            ...rhythmMatches.flatMap((match) => match.eventIds),
+          ]}
+        />
 
       <div style={{ marginTop: '14px', background: '#f3f4f6', padding: '12px', borderRadius: '12px' }}>
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
