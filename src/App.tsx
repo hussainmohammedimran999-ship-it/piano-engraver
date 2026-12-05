@@ -67,10 +67,10 @@ const INITIAL_SCORE: ScoreDocument = {
 
 const PITCH_CLASSES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const DURATIONS = [
-  { label: 'Whole', ticks: 3840 },
-  { label: 'Half', ticks: 1920 },
-  { label: 'Quarter', ticks: 960 },
-  { label: 'Eighth', ticks: 480 },
+  { label: 'Whole', symbol: '𝅝', ticks: 3840 },
+  { label: 'Half', symbol: '𝅗𝅥', ticks: 1920 },
+  { label: 'Quarter', symbol: '♩', ticks: 960 },
+  { label: 'Eighth', symbol: '♪', ticks: 480 },
 ];
 
 export default function App() {
@@ -1450,41 +1450,171 @@ const handleRhythmSearch = () => {
   )}
 </div>
       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', justifyContent: 'space-between', marginBottom: '12px' }}>
-      <div style={{ marginBottom: '16px', padding: '12px', border: '1px solid #0d9488', borderRadius: '10px' }}>
-        <h3>Rhythm Search</h3>
-        <p>Select the note values you want to search for:</p>
+      <div style={{
+        marginBottom: '18px',
+        padding: '16px',
+        border: '1px solid #cbd5e1',
+        borderRadius: '12px',
+        background: '#f8fafc',
+        color: '#0f172a',
+        boxShadow: '0 2px 6px rgba(15, 23, 42, 0.06)',
+      }}>
+        <h3 style={{ margin: '0 0 8px', fontSize: '1.15rem' }}>
+          Rhythm Search
+        </h3>
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '8px', margin: '12px 0' }}>
+        <p style={{ margin: '0 0 12px', color: '#475569' }}>
+          Select the note values you want to search for:
+        </p>
+
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gap: '8px',
+          margin: '12px 0 18px',
+        }}>
           {DURATIONS.map((duration) => (
             <button
               key={duration.ticks}
               onClick={() => setRhythmSequence((prev) => [...prev, duration.ticks])}
+              style={{
+                padding: '10px 4px',
+                border: '1px solid #cbd5e1',
+                borderRadius: '9px',
+                background: '#ffffff',
+                color: '#0f172a',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
             >
-              {duration.label}
+              <span style={{ display: 'block', fontSize: '1.5rem' }}>
+                {duration.symbol}
+              </span>
+              <span style={{ fontSize: '0.8rem' }}>
+                {duration.label}
+              </span>
             </button>
           ))}
         </div>
 
-        <p>
-          Selected: {rhythmSequence.map((ticks) =>
-            DURATIONS.find((d) => d.ticks === ticks)?.label
-          ).join(' → ') || 'None'}
-        </p>
+        <div style={{
+          padding: '12px',
+          border: '1px solid #cbd5e1',
+          borderRadius: '9px',
+          background: '#ffffff',
+          marginBottom: '12px',
+        }}>
+          <strong style={{ display: 'block', marginBottom: '10px', fontSize: '0.9rem' }}>
+            Selected rhythm
+          </strong>
 
-        <button onClick={() => setRhythmSequence([])}>
-          Clear
-        </button>
+          <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: '8px',
+            minHeight: '48px',
+          }}>
+            {rhythmSequence.length === 0 ? (
+              <span style={{ color: '#64748b', fontSize: '0.9rem' }}>
+                No notes selected yet
+              </span>
+            ) : (
+              rhythmSequence.map((ticks, index) => {
+                const duration = DURATIONS.find((d) => d.ticks === ticks);
+                return (
+                  <div
+                    key={`${ticks}-${index}`}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      minWidth: '48px',
+                      padding: '5px 9px',
+                      border: '1px solid #99aabf',
+                      borderRadius: '8px',
+                      background: '#eff6ff',
+                    }}
+                  >
+                    <span style={{ fontSize: '1.6rem', lineHeight: 1.3 }}>
+                      {duration?.symbol ?? '?'}
+                    </span>
+                    <span style={{ fontSize: '0.7rem', color: '#475569' }}>
+                      {duration?.label ?? 'Unknown'}
+                    </span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
 
-        <label style={{ display: 'block', margin: '8px 0' }}>
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+          <button
+            onClick={() => setRhythmSequence((prev) => prev.slice(0, -1))}
+            disabled={rhythmSequence.length === 0}
+            style={{
+              padding: '9px 14px',
+              border: '1px solid #cbd5e1',
+              borderRadius: '8px',
+              background: rhythmSequence.length ? '#e2e8f0' : '#f1f5f9',
+              color: '#334155',
+              cursor: rhythmSequence.length ? 'pointer' : 'not-allowed',
+              fontWeight: 600,
+              opacity: rhythmSequence.length ? 1 : 0.55,
+            }}
+          >
+            Undo Last
+          </button>
+
+          <button
+            onClick={() => setRhythmSequence([])}
+            disabled={rhythmSequence.length === 0}
+            style={{
+              padding: '9px 14px',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
+              background: '#fee2e2',
+              color: '#991b1b',
+              cursor: rhythmSequence.length ? 'pointer' : 'not-allowed',
+              fontWeight: 600,
+              opacity: rhythmSequence.length ? 1 : 0.55,
+            }}
+          >
+            Clear
+          </button>
+        </div>
+
+        <label style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '7px',
+          margin: '12px 0',
+          fontSize: '0.9rem',
+        }}>
           <input
             type="checkbox"
             checked={proportionalRhythm}
             onChange={(event) => setProportionalRhythm(event.target.checked)}
           />
-          {' '}Find proportional rhythms
+          Find proportional rhythms
         </label>
 
-        <button onClick={handleRhythmSearch}>
+        <button
+          onClick={handleRhythmSearch}
+          style={{
+            width: '100%',
+            padding: '12px',
+            border: 'none',
+            borderRadius: '9px',
+            background: '#0d9488',
+            color: '#ffffff',
+            cursor: 'pointer',
+            fontWeight: 700,
+            fontSize: '0.95rem',
+          }}
+        >
           Search Rhythm
         </button>
 
@@ -1499,7 +1629,7 @@ const handleRhythmSearch = () => {
             ))}
           </ol>
         )}
-      </div>        
+      </div>
 <div>
           <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Piano Engraver v0.1</h2>
           <span style={{ fontSize: '0.85rem', color: '#4b5563' }}>
