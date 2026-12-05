@@ -1,0 +1,3478 @@
+{
+  "version": 1,
+  "title": "Piano Engraver Master Roadmap",
+  "aspects": [
+    {
+      "id": "A1",
+      "number": 1,
+      "title": "Application Interface and Workspace",
+      "children": [
+        {
+          "id": "A1.1",
+          "title": "Application layout and workspace panels",
+          "children": [
+            {
+              "id": "A1.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A1.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A1.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A1.2",
+          "title": "Ribbon, toolbar, menus and shortcuts",
+          "children": [
+            {
+              "id": "A1.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A1.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A1.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A1.3",
+          "title": "Score navigation and zoom",
+          "children": [
+            {
+              "id": "A1.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A1.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A1.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A1.4",
+          "title": "Themes and display preferences",
+          "children": [
+            {
+              "id": "A1.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A1.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A1.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A1.5",
+          "title": "Panel customisation and workspace management",
+          "children": [
+            {
+              "id": "A1.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A1.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A1.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A2",
+      "number": 2,
+      "title": "File and Score Management",
+      "children": [
+        {
+          "id": "A2.1",
+          "title": "New, open, save and save as",
+          "children": [
+            {
+              "id": "A2.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A2.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A2.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A2.2",
+          "title": "Score metadata and document settings",
+          "children": [
+            {
+              "id": "A2.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A2.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A2.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A2.3",
+          "title": "Autosave and recovery",
+          "children": [
+            {
+              "id": "A2.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A2.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A2.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A2.4",
+          "title": "Undo and redo history",
+          "children": [
+            {
+              "id": "A2.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A2.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A2.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A2.5",
+          "title": "Multiple scores and score organisation",
+          "children": [
+            {
+              "id": "A2.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A2.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A2.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A3",
+      "number": 3,
+      "title": "Professional Note Input System",
+      "children": [
+        {
+          "id": "A3.1",
+          "title": "Note duration selection: basic, dotted and tuplet values",
+          "children": [
+            {
+              "id": "A3.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.2",
+          "title": "Pitch entry: staff positions, ledger lines and pitch conversion",
+          "children": [
+            {
+              "id": "A3.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.3",
+          "title": "Chord entry and chord-tone editing",
+          "children": [
+            {
+              "id": "A3.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.4",
+          "title": "Rest entry and duration selection",
+          "children": [
+            {
+              "id": "A3.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.5",
+          "title": "Accidental input and measure accidental rules",
+          "children": [
+            {
+              "id": "A3.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.6",
+          "title": "Note selection, insertion and editing",
+          "children": [
+            {
+              "id": "A3.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.7",
+          "title": "Voice management",
+          "children": [
+            {
+              "id": "A3.7.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.7.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.7.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.8",
+          "title": "Mouse and touch input",
+          "children": [
+            {
+              "id": "A3.8.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.8.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.8.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.9",
+          "title": "Computer keyboard input",
+          "children": [
+            {
+              "id": "A3.9.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.9.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.9.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.10",
+          "title": "MIDI keyboard input",
+          "children": [
+            {
+              "id": "A3.10.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.10.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.10.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.11",
+          "title": "Note rendering and input feedback",
+          "children": [
+            {
+              "id": "A3.11.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.11.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.11.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.12",
+          "title": "Grand-staff and piano integration",
+          "children": [
+            {
+              "id": "A3.12.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.12.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.12.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A3.13",
+          "title": "Musical validation and testing",
+          "children": [
+            {
+              "id": "A3.13.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A3.13.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A3.13.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A4",
+      "number": 4,
+      "title": "Note and Rest Editing",
+      "children": [
+        {
+          "id": "A4.1",
+          "title": "Selection: single, chord, multiple, range and passage",
+          "children": [
+            {
+              "id": "A4.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A4.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A4.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A4.2",
+          "title": "Delete, copy, cut, paste and duplicate",
+          "children": [
+            {
+              "id": "A4.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A4.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A4.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A4.3",
+          "title": "Pitch and octave editing",
+          "children": [
+            {
+              "id": "A4.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A4.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A4.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A4.4",
+          "title": "Duration and rhythmic editing",
+          "children": [
+            {
+              "id": "A4.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A4.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A4.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A4.5",
+          "title": "Transposition and interval operations",
+          "children": [
+            {
+              "id": "A4.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A4.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A4.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A4.6",
+          "title": "Batch editing and transformations",
+          "children": [
+            {
+              "id": "A4.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A4.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A4.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A5",
+      "number": 5,
+      "title": "Musical Notations and Symbols",
+      "children": [
+        {
+          "id": "A5.1",
+          "title": "Accidentals and articulations",
+          "children": [
+            {
+              "id": "A5.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A5.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A5.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A5.2",
+          "title": "Dynamics and expression marks",
+          "children": [
+            {
+              "id": "A5.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A5.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A5.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A5.3",
+          "title": "Slurs, ties and beams",
+          "children": [
+            {
+              "id": "A5.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A5.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A5.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A5.4",
+          "title": "Trills, ornaments and tremolos",
+          "children": [
+            {
+              "id": "A5.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A5.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A5.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A5.5",
+          "title": "Pedal and other piano markings",
+          "children": [
+            {
+              "id": "A5.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A5.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A5.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A5.6",
+          "title": "Repeats, endings and navigation symbols",
+          "children": [
+            {
+              "id": "A5.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A5.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A5.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A5.7",
+          "title": "Symbol placement and collision handling",
+          "children": [
+            {
+              "id": "A5.7.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A5.7.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A5.7.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A6",
+      "number": 6,
+      "title": "Staff, Clefs and Instrument Management",
+      "children": [
+        {
+          "id": "A6.1",
+          "title": "Treble, bass and other clefs",
+          "children": [
+            {
+              "id": "A6.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A6.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A6.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A6.2",
+          "title": "Staff creation and removal",
+          "children": [
+            {
+              "id": "A6.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A6.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A6.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A6.3",
+          "title": "Instrument definitions and ranges",
+          "children": [
+            {
+              "id": "A6.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A6.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A6.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A6.4",
+          "title": "Grand staff and multi-staff instruments",
+          "children": [
+            {
+              "id": "A6.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A6.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A6.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A6.5",
+          "title": "Staff names, grouping and brackets",
+          "children": [
+            {
+              "id": "A6.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A6.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A6.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A6.6",
+          "title": "Instrument changes and transposing instruments",
+          "children": [
+            {
+              "id": "A6.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A6.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A6.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A7",
+      "number": 7,
+      "title": "Measures, Rhythm and Time Signatures",
+      "children": [
+        {
+          "id": "A7.1",
+          "title": "Measure creation, deletion and insertion",
+          "children": [
+            {
+              "id": "A7.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A7.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A7.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A7.2",
+          "title": "Time signatures and beat grouping",
+          "children": [
+            {
+              "id": "A7.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A7.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A7.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A7.3",
+          "title": "Duration and rhythmic validation",
+          "children": [
+            {
+              "id": "A7.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A7.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A7.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A7.4",
+          "title": "Tuplets and irregular divisions",
+          "children": [
+            {
+              "id": "A7.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A7.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A7.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A7.5",
+          "title": "Pickups and incomplete measures",
+          "children": [
+            {
+              "id": "A7.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A7.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A7.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A7.6",
+          "title": "Barlines, repeats and measure numbering",
+          "children": [
+            {
+              "id": "A7.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A7.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A7.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A7.7",
+          "title": "Measure alignment across staves",
+          "children": [
+            {
+              "id": "A7.7.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A7.7.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A7.7.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A8",
+      "number": 8,
+      "title": "Professional Music Engraving",
+      "children": [
+        {
+          "id": "A8.1",
+          "title": "Notehead, stem and flag placement",
+          "children": [
+            {
+              "id": "A8.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A8.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A8.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A8.2",
+          "title": "Beam grouping and angles",
+          "children": [
+            {
+              "id": "A8.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A8.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A8.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A8.3",
+          "title": "Ledger lines and accidental placement",
+          "children": [
+            {
+              "id": "A8.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A8.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A8.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A8.4",
+          "title": "Rhythmic spacing and collision avoidance",
+          "children": [
+            {
+              "id": "A8.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A8.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A8.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A8.5",
+          "title": "Chord spacing and multiple voices",
+          "children": [
+            {
+              "id": "A8.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A8.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A8.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A8.6",
+          "title": "Slurs, ties and articulation positioning",
+          "children": [
+            {
+              "id": "A8.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A8.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A8.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A8.7",
+          "title": "Engraving rules and visual consistency",
+          "children": [
+            {
+              "id": "A8.7.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A8.7.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A8.7.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A9",
+      "number": 9,
+      "title": "Page Layout and Score Formatting",
+      "children": [
+        {
+          "id": "A9.1",
+          "title": "Page size, margins and orientation",
+          "children": [
+            {
+              "id": "A9.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A9.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A9.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A9.2",
+          "title": "Staff and system spacing",
+          "children": [
+            {
+              "id": "A9.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A9.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A9.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A9.3",
+          "title": "System breaks and page breaks",
+          "children": [
+            {
+              "id": "A9.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A9.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A9.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A9.4",
+          "title": "Multi-system layout",
+          "children": [
+            {
+              "id": "A9.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A9.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A9.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A9.5",
+          "title": "Page numbering and headers",
+          "children": [
+            {
+              "id": "A9.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A9.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A9.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A9.6",
+          "title": "Layout optimisation and formatting controls",
+          "children": [
+            {
+              "id": "A9.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A9.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A9.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A10",
+      "number": 10,
+      "title": "Text, Lyrics and Expression",
+      "children": [
+        {
+          "id": "A10.1",
+          "title": "Titles, subtitles and composer information",
+          "children": [
+            {
+              "id": "A10.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A10.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A10.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A10.2",
+          "title": "Staff and system text",
+          "children": [
+            {
+              "id": "A10.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A10.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A10.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A10.3",
+          "title": "Lyrics and syllable alignment",
+          "children": [
+            {
+              "id": "A10.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A10.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A10.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A10.4",
+          "title": "Tempo and rehearsal markings",
+          "children": [
+            {
+              "id": "A10.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A10.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A10.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A10.5",
+          "title": "Expression text and technique instructions",
+          "children": [
+            {
+              "id": "A10.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A10.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A10.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A10.6",
+          "title": "Font, alignment and text formatting",
+          "children": [
+            {
+              "id": "A10.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A10.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A10.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A11",
+      "number": 11,
+      "title": "Chords and Music Theory",
+      "children": [
+        {
+          "id": "A11.1",
+          "title": "Chord symbols and chord diagrams",
+          "children": [
+            {
+              "id": "A11.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A11.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A11.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A11.2",
+          "title": "Chord recognition and construction",
+          "children": [
+            {
+              "id": "A11.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A11.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A11.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A11.3",
+          "title": "Inversions and extensions",
+          "children": [
+            {
+              "id": "A11.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A11.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A11.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A11.4",
+          "title": "Scales and key relationships",
+          "children": [
+            {
+              "id": "A11.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A11.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A11.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A11.5",
+          "title": "Roman numeral and harmonic analysis",
+          "children": [
+            {
+              "id": "A11.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A11.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A11.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A11.6",
+          "title": "Guitar and piano chord support",
+          "children": [
+            {
+              "id": "A11.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A11.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A11.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A12",
+      "number": 12,
+      "title": "Composition and Orchestration",
+      "children": [
+        {
+          "id": "A12.1",
+          "title": "Instrument combinations",
+          "children": [
+            {
+              "id": "A12.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A12.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A12.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A12.2",
+          "title": "Multiple parts and ensemble writing",
+          "children": [
+            {
+              "id": "A12.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A12.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A12.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A12.3",
+          "title": "Voice leading and arrangement tools",
+          "children": [
+            {
+              "id": "A12.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A12.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A12.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A12.4",
+          "title": "Transposition and orchestration support",
+          "children": [
+            {
+              "id": "A12.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A12.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A12.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A12.5",
+          "title": "Composition templates and workflows",
+          "children": [
+            {
+              "id": "A12.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A12.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A12.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A13",
+      "number": 13,
+      "title": "Playback and Audio Engine",
+      "children": [
+        {
+          "id": "A13.1",
+          "title": "Accurate score playback",
+          "children": [
+            {
+              "id": "A13.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A13.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A13.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A13.2",
+          "title": "Tempo and tempo changes",
+          "children": [
+            {
+              "id": "A13.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A13.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A13.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A13.3",
+          "title": "Instrument sounds and sound libraries",
+          "children": [
+            {
+              "id": "A13.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A13.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A13.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A13.4",
+          "title": "Dynamics and articulation playback",
+          "children": [
+            {
+              "id": "A13.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A13.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A13.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A13.5",
+          "title": "Metronome and count-in",
+          "children": [
+            {
+              "id": "A13.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A13.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A13.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A13.6",
+          "title": "Playback controls and navigation",
+          "children": [
+            {
+              "id": "A13.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A13.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A13.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A13.7",
+          "title": "Mixer and audio configuration",
+          "children": [
+            {
+              "id": "A13.7.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A13.7.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A13.7.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A14",
+      "number": 14,
+      "title": "MIDI Input and Recording",
+      "children": [
+        {
+          "id": "A14.1",
+          "title": "MIDI device detection and connection",
+          "children": [
+            {
+              "id": "A14.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A14.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A14.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A14.2",
+          "title": "Note-on and note-off capture",
+          "children": [
+            {
+              "id": "A14.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A14.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A14.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A14.3",
+          "title": "Step-time note entry",
+          "children": [
+            {
+              "id": "A14.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A14.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A14.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A14.4",
+          "title": "Real-time recording",
+          "children": [
+            {
+              "id": "A14.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A14.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A14.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A14.5",
+          "title": "Chord recording and overdubbing",
+          "children": [
+            {
+              "id": "A14.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A14.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A14.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A14.6",
+          "title": "Quantisation and rhythmic correction",
+          "children": [
+            {
+              "id": "A14.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A14.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A14.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A14.7",
+          "title": "MIDI tempo synchronisation",
+          "children": [
+            {
+              "id": "A14.7.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A14.7.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A14.7.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A15",
+      "number": 15,
+      "title": "Properties and Inspector",
+      "children": [
+        {
+          "id": "A15.1",
+          "title": "Selected-note properties",
+          "children": [
+            {
+              "id": "A15.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A15.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A15.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A15.2",
+          "title": "Pitch, duration and voice properties",
+          "children": [
+            {
+              "id": "A15.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A15.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A15.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A15.3",
+          "title": "Notation and symbol properties",
+          "children": [
+            {
+              "id": "A15.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A15.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A15.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A15.4",
+          "title": "Staff and instrument properties",
+          "children": [
+            {
+              "id": "A15.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A15.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A15.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A15.5",
+          "title": "Measure and layout properties",
+          "children": [
+            {
+              "id": "A15.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A15.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A15.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A15.6",
+          "title": "Context-sensitive editing controls",
+          "children": [
+            {
+              "id": "A15.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A15.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A15.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A16",
+      "number": 16,
+      "title": "Musical Analysis Tools",
+      "children": [
+        {
+          "id": "A16.1",
+          "title": "Motif Search and recognition",
+          "children": [
+            {
+              "id": "A16.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A16.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A16.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A16.2",
+          "title": "Rhythm Search and recognition",
+          "children": [
+            {
+              "id": "A16.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A16.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A16.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A16.3",
+          "title": "Melodic and harmonic analysis",
+          "children": [
+            {
+              "id": "A16.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A16.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A16.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A16.4",
+          "title": "Pattern and repetition detection",
+          "children": [
+            {
+              "id": "A16.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A16.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A16.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A16.5",
+          "title": "Transposition recognition",
+          "children": [
+            {
+              "id": "A16.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A16.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A16.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A16.6",
+          "title": "Musical structure analysis",
+          "children": [
+            {
+              "id": "A16.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A16.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A16.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A17",
+      "number": 17,
+      "title": "Parts Extraction and Management",
+      "children": [
+        {
+          "id": "A17.1",
+          "title": "Instrument parts",
+          "children": [
+            {
+              "id": "A17.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A17.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A17.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A17.2",
+          "title": "Part creation and extraction",
+          "children": [
+            {
+              "id": "A17.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A17.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A17.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A17.3",
+          "title": "Linked score and part updates",
+          "children": [
+            {
+              "id": "A17.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A17.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A17.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A17.4",
+          "title": "Part layout and formatting",
+          "children": [
+            {
+              "id": "A17.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A17.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A17.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A17.5",
+          "title": "Part-specific playback and printing",
+          "children": [
+            {
+              "id": "A17.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A17.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A17.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A18",
+      "number": 18,
+      "title": "MusicXML and MIDI Import/Export",
+      "children": [
+        {
+          "id": "A18.1",
+          "title": "MusicXML import",
+          "children": [
+            {
+              "id": "A18.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A18.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A18.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A18.2",
+          "title": "MusicXML export",
+          "children": [
+            {
+              "id": "A18.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A18.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A18.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A18.3",
+          "title": "MIDI import",
+          "children": [
+            {
+              "id": "A18.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A18.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A18.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A18.4",
+          "title": "MIDI export",
+          "children": [
+            {
+              "id": "A18.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A18.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A18.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A18.5",
+          "title": "Data conversion and validation",
+          "children": [
+            {
+              "id": "A18.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A18.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A18.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A18.6",
+          "title": "Compatibility testing with other notation software",
+          "children": [
+            {
+              "id": "A18.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A18.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A18.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A19",
+      "number": 19,
+      "title": "PDF Export and Printing",
+      "children": [
+        {
+          "id": "A19.1",
+          "title": "PDF generation",
+          "children": [
+            {
+              "id": "A19.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A19.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A19.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A19.2",
+          "title": "Page and part selection",
+          "children": [
+            {
+              "id": "A19.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A19.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A19.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A19.3",
+          "title": "Print layout and preview",
+          "children": [
+            {
+              "id": "A19.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A19.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A19.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A19.4",
+          "title": "Page scaling and margins",
+          "children": [
+            {
+              "id": "A19.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A19.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A19.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A19.5",
+          "title": "High-quality notation output",
+          "children": [
+            {
+              "id": "A19.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A19.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A19.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A20",
+      "number": 20,
+      "title": "Advanced Editing and Automation",
+      "children": [
+        {
+          "id": "A20.1",
+          "title": "Advanced selection and filtering",
+          "children": [
+            {
+              "id": "A20.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A20.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A20.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A20.2",
+          "title": "Batch operations",
+          "children": [
+            {
+              "id": "A20.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A20.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A20.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A20.3",
+          "title": "Reusable notation and score templates",
+          "children": [
+            {
+              "id": "A20.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A20.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A20.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A20.4",
+          "title": "Repeats and advanced navigation",
+          "children": [
+            {
+              "id": "A20.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A20.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A20.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A20.5",
+          "title": "Custom shortcuts and automation",
+          "children": [
+            {
+              "id": "A20.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A20.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A20.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A20.6",
+          "title": "Advanced score transformations",
+          "children": [
+            {
+              "id": "A20.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A20.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A20.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A21",
+      "number": 21,
+      "title": "Collaboration and Sharing",
+      "children": [
+        {
+          "id": "A21.1",
+          "title": "Score sharing",
+          "children": [
+            {
+              "id": "A21.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A21.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A21.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A21.2",
+          "title": "Export and share workflows",
+          "children": [
+            {
+              "id": "A21.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A21.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A21.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A21.3",
+          "title": "Collaborative editing foundations",
+          "children": [
+            {
+              "id": "A21.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A21.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A21.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A21.4",
+          "title": "Version tracking",
+          "children": [
+            {
+              "id": "A21.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A21.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A21.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A21.5",
+          "title": "Comments and review tools",
+          "children": [
+            {
+              "id": "A21.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A21.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A21.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A21.6",
+          "title": "Cloud synchronisation",
+          "children": [
+            {
+              "id": "A21.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A21.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A21.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "A22",
+      "number": 22,
+      "title": "Testing, Accuracy and Reliability",
+      "children": [
+        {
+          "id": "A22.1",
+          "title": "Unit and integration tests",
+          "children": [
+            {
+              "id": "A22.1.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.1.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.1.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.2",
+          "title": "Musical correctness tests",
+          "children": [
+            {
+              "id": "A22.2.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.2.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.2.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.3",
+          "title": "Engraving and visual regression tests",
+          "children": [
+            {
+              "id": "A22.3.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.3.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.3.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.4",
+          "title": "Playback accuracy tests",
+          "children": [
+            {
+              "id": "A22.4.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.4.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.4.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.5",
+          "title": "Import/export compatibility tests",
+          "children": [
+            {
+              "id": "A22.5.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.5.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.5.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.6",
+          "title": "Performance and large-score tests",
+          "children": [
+            {
+              "id": "A22.6.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.6.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.6.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.7",
+          "title": "Recovery and data-integrity tests",
+          "children": [
+            {
+              "id": "A22.7.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.7.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.7.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.8",
+          "title": "Accessibility and usability checks",
+          "children": [
+            {
+              "id": "A22.8.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.8.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.8.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.9",
+          "title": "Record the current implementation.",
+          "children": [
+            {
+              "id": "A22.9.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.9.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.9.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.10",
+          "title": "Protect uncommitted changes.",
+          "children": [
+            {
+              "id": "A22.10.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.10.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.10.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.11",
+          "title": "Maintain the roadmap, progress and changelog.",
+          "children": [
+            {
+              "id": "A22.11.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.11.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.11.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.12",
+          "title": "Aspect 7: Measures, rhythm and time signatures",
+          "children": [
+            {
+              "id": "A22.12.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.12.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.12.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.13",
+          "title": "Aspect 6: Staff, clefs and instruments",
+          "children": [
+            {
+              "id": "A22.13.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.13.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.13.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.14",
+          "title": "Aspect 8: Engraving foundations",
+          "children": [
+            {
+              "id": "A22.14.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.14.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.14.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.15",
+          "title": "Aspect 15: Properties and inspector foundations",
+          "children": [
+            {
+              "id": "A22.15.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.15.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.15.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.16",
+          "title": "Aspect 3, implemented in manageable milestones.",
+          "children": [
+            {
+              "id": "A22.16.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.16.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.16.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.17",
+          "title": "Build only the supporting dependencies needed by each feature.",
+          "children": [
+            {
+              "id": "A22.17.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.17.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.17.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.18",
+          "title": "Aspects 4, 5, 9, 10 and 11.",
+          "children": [
+            {
+              "id": "A22.18.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.18.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.18.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.19",
+          "title": "Continue developing aspects 6, 7, 8 and 15 where needed.",
+          "children": [
+            {
+              "id": "A22.19.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.19.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.19.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.20",
+          "title": "Aspects 12, 13 and 16.",
+          "children": [
+            {
+              "id": "A22.20.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.20.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.20.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.21",
+          "title": "Improve aspect 14 when MIDI input is ready.",
+          "children": [
+            {
+              "id": "A22.21.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.21.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.21.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.22",
+          "title": "Aspects 17, 18, 19 and 20.",
+          "children": [
+            {
+              "id": "A22.22.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.22.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.22.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.23",
+          "title": "Aspect 21.",
+          "children": [
+            {
+              "id": "A22.23.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.23.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.23.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.24",
+          "title": "Complete aspect 22 throughout development and perform final comprehensive testing.",
+          "children": [
+            {
+              "id": "A22.24.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.24.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.24.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        },
+        {
+          "id": "A22.25",
+          "title": "Return to aspects 1 and 2 for professional refinement.",
+          "children": [
+            {
+              "id": "A22.25.1",
+              "title": "Implementation",
+              "task": true
+            },
+            {
+              "id": "A22.25.2",
+              "title": "Integration with related features",
+              "task": true
+            },
+            {
+              "id": "A22.25.3",
+              "title": "Verification and regression testing",
+              "task": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

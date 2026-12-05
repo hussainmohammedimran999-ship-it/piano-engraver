@@ -137,46 +137,99 @@ export function searchRhythm(
 ): MotifMatch[] {
   if (
     rhythm.length === 0 ||
-    rhythm.some((duration) => !Number.isFinite(duration) || duration <= 0)
+    rhythm.some((duration) => !Number.isFinite(duration) || duration === 0)
   ) {
     return [];
   }
 
-  const events = getEvents(score, options.staffIndex);
-  const groups = new Map<string, typeof events>();
+  type RhythmItem = {
+    event: ScoreEvent;
+    partIndex: number;
+    measureNumber: number;
+    absoluteStartTick: number;
+  };
 
-  for (const item of events) {
-    const key = `${item.partIndex}:${item.event.staffIndex}:${item.event.voice}`;
-    const group = groups.get(key) ?? [];
-    group.push(item);
-    groups.set(key, group);
-  }
+  const groups = new Map<string, RhythmItem[]>();
+
+  score.parts.forEach((part, partIndex) => {
+    let measureOffset = 0;
+
+    part.measures.forEach((measure) => {
+      const measureLength =
+        (measure.timeSignature.beats * 4 * score.ppq) /
+        measure.timeSignature.beatType;
+
+      measure.events.forEach((event) => {
+        if (
+          options.staffIndex !== undefined &&
+          event.staffIndex !== options.staffIndex
+        ) {
+          return;
+        }
+
+        const item: RhythmItem = {
+          event,
+          partIndex,
+          measureNumber: measure.number,
+          absoluteStartTick: measureOffset + event.startTick,
+        };
+
+        const key = `${partIndex}:${event.staffIndex}:${event.voice}`;
+        const group = groups.get(key) ?? [];
+        group.push(item);
+        groups.set(key, group);
+      });
+
+      measureOffset += measureLength;
+    });
+  });
 
   const matches: MotifMatch[] = [];
 
   for (const group of groups.values()) {
+    group.sort((a, b) => a.absoluteStartTick - b.absoluteStartTick);
+
     for (let start = 0; start <= group.length - rhythm.length; start++) {
-      const candidate = group
-        .slice(start, start + rhythm.length)
-        .map((item) => item.event.durationTicks);
-
-      const matchesExactly = candidate.every(
-        (duration, index) => duration === rhythm[index],
-      );
-
-      const matchesProportionally =
-        options.proportional === true &&
-        rhythm.length > 1 &&
-        candidate.every((duration, index) => {
-          const candidateRatio = duration / candidate[0];
-          const motifRatio = rhythm[index] / rhythm[0];
-
-          return Math.abs(candidateRatio - motifRatio) < 0.000001;
-        });
-
-      if (!matchesExactly && !matchesProportionally) continue;
-
       const matchedItems = group.slice(start, start + rhythm.length);
+      const firstStart = matchedItems[0].absoluteStartTick;
+      const firstDuration = Math.abs(rhythm[0]);
+      const scale =
+        matchedItems[0].event.durationTicks / firstDuration;
+
+      let expectedOffset = 0;
+      let matchesPattern = true;
+
+      for (let index = 0; index < rhythm.length; index++) {
+        const expectedDuration = Math.abs(rhythm[index]);
+        const item = matchedItems[index];
+        const actualDuration = item.event.durationTicks;
+        const actualIsRest =
+          item.event.isRest === true || item.event.notes.length === 0;
+        const expectedIsRest = rhythm[index] < 0;
+
+        const actualOffset = item.absoluteStartTick - firstStart;
+        const expectedDurationScaled =
+          options.proportional === true
+            ? expectedDuration * scale
+            : expectedDuration;
+        const expectedOffsetScaled =
+          options.proportional === true
+            ? expectedOffset * scale
+            : expectedOffset;
+
+        if (
+          actualIsRest !== expectedIsRest ||
+          Math.abs(actualDuration - expectedDurationScaled) > 0.000001 ||
+          Math.abs(actualOffset - expectedOffsetScaled) > 0.000001
+        ) {
+          matchesPattern = false;
+          break;
+        }
+
+        expectedOffset += expectedDuration;
+      }
+
+      if (!matchesPattern) continue;
 
       matches.push({
         partIndex: matchedItems[0].partIndex,
@@ -184,11 +237,12 @@ export function searchRhythm(
         measureNumber: matchedItems[0].measureNumber,
         eventIds: matchedItems.map((item) => item.event.id),
         startTick: matchedItems[0].event.startTick,
-        pitches: matchedItems.map((item) => item.event.notes[0]?.midi ?? 0),
+        pitches: matchedItems.map(
+          (item) => item.event.notes[0]?.midi ?? 0,
+        ),
       });
     }
   }
 
   return matches;
 }
-
