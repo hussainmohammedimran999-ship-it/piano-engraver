@@ -3311,6 +3311,103 @@ const playbackTimersRef = useRef<number[]>([]);
     applyMorphedScenes(sceneMorphSource, sceneMorphTarget, invertedPct / 100);
   };
 
+  const [sceneGlideMaxCycles, setSceneGlideMaxCycles] = useState<number>(0);
+  const [isSceneGlidePaused, setIsSceneGlidePaused] = useState<boolean>(false);
+  const [sceneGlideDelayMs, setSceneGlideDelayMs] = useState<number>(0);
+  const [sceneGlideJitterPct, setSceneGlideJitterPct] = useState<number>(0);
+  const [sceneGlidePresetSummary, setSceneGlidePresetSummary] = useState<string>('Default');
+  const sceneGlidePresetRef = useRef<{
+    glideMs: number;
+    curve: A13GlideCurve;
+    loopMode: A13GlideLoopMode;
+    beats: number;
+    tempoSync: boolean;
+    swingPct: number;
+    stepPct: number;
+    minPct: number;
+    maxPct: number;
+    autoArm: boolean;
+    maxCycles: number;
+    delayMs: number;
+    jitterPct: number;
+  } | null>(null);
+  const sceneGlidePausedAtRef = useRef<number | null>(null);
+  const sceneGlideDelayTimerRef = useRef<number | null>(null);
+
+  const safeSceneGlideMaxCycles = Math.max(0, Math.min(16, Math.round(sceneGlideMaxCycles)));
+  const safeSceneGlideDelayMs = Math.max(0, Math.min(2000, Math.round(sceneGlideDelayMs)));
+  const safeSceneGlideJitterPct = Math.max(0, Math.min(25, Math.round(sceneGlideJitterPct)));
+
+  const clearSceneGlideDelay = () => {
+    if (sceneGlideDelayTimerRef.current !== null) {
+      window.clearTimeout(sceneGlideDelayTimerRef.current);
+      sceneGlideDelayTimerRef.current = null;
+    }
+  };
+
+  const toggleSceneGlidePause = () => {
+    const active = sceneGlideCycleRef.current;
+    if (!isSceneGliding || !active) return;
+    if (!isSceneGlidePaused) {
+      sceneGlidePausedAtRef.current = Date.now();
+      setIsSceneGlidePaused(true);
+    } else {
+      if (sceneGlidePausedAtRef.current !== null) {
+        const pausedDelta = Date.now() - sceneGlidePausedAtRef.current;
+        active.startedAt += pausedDelta;
+        sceneGlidePausedAtRef.current = null;
+      }
+      setIsSceneGlidePaused(false);
+    }
+  };
+
+  const applySceneGlideJitter = (progressVal: number, jitterPctVal: number): number => {
+    const clamped = Math.max(0, Math.min(1, progressVal));
+    if (jitterPctVal <= 0 || clamped <= 0 || clamped >= 1) return clamped;
+    const jitterAmp = (jitterPctVal / 100) * 0.12;
+    const delta = ((Math.random() * 2 - 1) * jitterAmp) * Math.sin(clamped * Math.PI);
+    return Math.max(0, Math.min(1, clamped + delta));
+  };
+
+  const saveSceneGlidePreset = () => {
+    sceneGlidePresetRef.current = {
+      glideMs: safeSceneGlideMs,
+      curve: sceneGlideCurve,
+      loopMode: sceneGlideLoopMode,
+      beats: safeSceneGlideBeats,
+      tempoSync: sceneGlideTempoSync,
+      swingPct: safeSceneGlideSwingPct,
+      stepPct: safeSceneGlideStepPct,
+      minPct: safeSceneGlideMinPct,
+      maxPct: safeSceneGlideMaxPct,
+      autoArm: sceneGlideAutoArm,
+      maxCycles: safeSceneGlideMaxCycles,
+      delayMs: safeSceneGlideDelayMs,
+      jitterPct: safeSceneGlideJitterPct,
+    };
+    setSceneGlidePresetSummary(
+      `${effectiveSceneGlideMs}ms/${sceneGlideCurve}/${sceneGlideLoopMode}`
+    );
+  };
+
+  const loadSceneGlidePreset = () => {
+    const preset = sceneGlidePresetRef.current;
+    if (!preset) return;
+    setSceneGlideMs(preset.glideMs);
+    setSceneGlideCurve(preset.curve);
+    setSceneGlideLoopMode(preset.loopMode);
+    setSceneGlideBeats(preset.beats);
+    setSceneGlideTempoSync(preset.tempoSync);
+    setSceneGlideSwingPct(preset.swingPct);
+    setSceneGlideStepPct(preset.stepPct);
+    setSceneGlideMinPct(preset.minPct);
+    setSceneGlideMaxPct(preset.maxPct);
+    setSceneGlideAutoArm(preset.autoArm);
+    setSceneGlideMaxCycles(preset.maxCycles);
+    setSceneGlideDelayMs(preset.delayMs);
+    setSceneGlideJitterPct(preset.jitterPct);
+  };
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -4997,6 +5094,60 @@ const handleRhythmSearch = () => {
               </button>
               <button type="button" onClick={resetSceneGlide}>
                 Reset Glide
+              </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Scene Glide Cycles, Pause, Delay & Preset (A13):</span>
+              <button
+                type="button"
+                disabled={!isSceneGliding}
+                aria-pressed={isSceneGlidePaused}
+                onClick={toggleSceneGlidePause}
+              >
+                {isSceneGlidePaused ? 'Resume Glide' : 'Pause Glide'}
+              </button>
+              <label>
+                Max Cycles {safeSceneGlideMaxCycles === 0 ? '∞' : safeSceneGlideMaxCycles}:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={16}
+                  step={1}
+                  value={safeSceneGlideMaxCycles}
+                  onChange={(e) => setSceneGlideMaxCycles(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Delay {safeSceneGlideDelayMs} ms:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={2000}
+                  step={50}
+                  value={safeSceneGlideDelayMs}
+                  onChange={(e) => setSceneGlideDelayMs(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Jitter {safeSceneGlideJitterPct}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={25}
+                  step={1}
+                  value={safeSceneGlideJitterPct}
+                  onChange={(e) => setSceneGlideJitterPct(Number(e.target.value))}
+                />
+              </label>
+              <button type="button" onClick={saveSceneGlidePreset}>
+                Save Glide Preset
+              </button>
+              <button
+                type="button"
+                disabled={!sceneGlidePresetRef.current}
+                onClick={loadSceneGlidePreset}
+              >
+                Load Glide Preset ({sceneGlidePresetSummary})
               </button>
             </div>
           </span>
