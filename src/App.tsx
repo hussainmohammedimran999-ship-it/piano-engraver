@@ -3204,6 +3204,18 @@ const playbackTimersRef = useRef<number[]>([]);
     });
   };
 
+  const A13_GLIDE_CURVES = ['linear', 'easeInOut', 'easeOut', 'easeIn'] as const;
+  type A13GlideCurve = (typeof A13_GLIDE_CURVES)[number];
+  const [sceneGlideCurve, setSceneGlideCurve] = useState<A13GlideCurve>('easeInOut');
+
+  const applySceneGlideCurve = (progress: number, curve: A13GlideCurve): number => {
+    const t = Math.max(0, Math.min(1, progress));
+    if (curve === 'linear') return t;
+    if (curve === 'easeIn') return t * t;
+    if (curve === 'easeOut') return 1 - (1 - t) * (1 - t);
+    return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+  };
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -3230,7 +3242,8 @@ const playbackTimersRef = useRef<number[]>([]);
     sceneGlideTimerRef.current = window.setInterval(() => {
       const elapsed = Date.now() - startedAt;
       const progress = Math.min(1, elapsed / durationMs);
-      const nextPct = Math.round(startPct + (clampedTarget - startPct) * progress);
+      const easedProgress = applySceneGlideCurve(progress, sceneGlideCurve);
+      const nextPct = Math.round(startPct + (clampedTarget - startPct) * easedProgress);
       setSceneMorphPct(nextPct);
       applyMorphedScenes(sceneMorphSource, sceneMorphTarget, nextPct / 100);
       if (progress >= 1) {
@@ -4685,6 +4698,32 @@ const handleRhythmSearch = () => {
               >
                 Stop Glide
               </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Scene Glide Curve / Easing (A13):</span>
+              <label>
+                Curve:{' '}
+                <select
+                  value={sceneGlideCurve}
+                  onChange={(e) => setSceneGlideCurve(e.target.value as A13GlideCurve)}
+                >
+                  {A13_GLIDE_CURVES.map((curve) => (
+                    <option key={curve} value={curve}>
+                      {curve}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {A13_GLIDE_CURVES.map((curve) => (
+                <button
+                  key={curve}
+                  type="button"
+                  aria-pressed={sceneGlideCurve === curve}
+                  onClick={() => setSceneGlideCurve(curve)}
+                >
+                  {curve}
+                </button>
+              ))}
             </div>
           </span>
         </div>
