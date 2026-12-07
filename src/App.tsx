@@ -66,6 +66,19 @@ const INITIAL_SCORE: ScoreDocument = {
   ],
 };
 
+type ScoreLibraryDocument = {
+  id: string;
+  title: string;
+  composer: string;
+  tempoBpm: number;
+  measureMarkings: Record<number, { dynamic?: string; pedal?: boolean }>;
+  score: ScoreDocument;
+  updatedAt: string;
+};
+
+const createDocumentId = () =>
+  `score-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+
 const PITCH_CLASSES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const DURATIONS = [
   { label: 'Whole', symbol: '𝅝', ticks: 3840 },
@@ -563,6 +576,8 @@ const playbackTimersRef = useRef<number[]>([]);
     const bundle = {
       version: 1,
       exportedAt: new Date().toISOString(),
+      scoreTitle,
+      scoreComposer,
       keySignature,
       timeSignature,
       tempoBpm,
@@ -582,26 +597,83 @@ const playbackTimersRef = useRef<number[]>([]);
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+
     const reader = new FileReader();
+
     reader.onload = () => {
       try {
         const parsed = JSON.parse(String(reader.result || '{}'));
-        const nextScore = parsed.score ?? parsed;
-        if (!nextScore || !Array.isArray(nextScore.measures) || nextScore.measures.length === 0) {
-          setStatusMsg('Invalid score JSON file.');
+        const nextScore = parsed?.score ?? parsed;
+
+        const validParts =
+          Array.isArray(nextScore?.parts) &&
+          nextScore.parts.length > 0 &&
+          nextScore.parts.every((part: any) =>
+            Array.isArray(part?.measures) &&
+            part.measures.every((measure: any) =>
+              Array.isArray(measure?.events)
+            )
+          );
+
+        const hasMeasures =
+          validParts &&
+          nextScore.parts.some((part: any) => part.measures.length > 0);
+
+        if (!hasMeasures) {
+          setStatusMsg('Invalid score JSON: no valid score parts or measures.');
           return;
         }
-        setScore(nextScore);
-        if (typeof parsed.tempoBpm === 'number') setTempoBpm(parsed.tempoBpm);
-        if (parsed.measureMarkings && typeof parsed.measureMarkings === 'object') {
+
+        const importedScore = structuredClone(nextScore) as ScoreDocument;
+
+        const importedTitle =
+          typeof parsed.scoreTitle === 'string'
+            ? parsed.scoreTitle
+            : importedScore.title;
+
+        const importedComposer =
+          typeof parsed.scoreComposer === 'string'
+            ? parsed.scoreComposer
+            : importedScore.composer;
+
+        const importedTempo =
+          Number.isFinite(parsed.tempoBpm) && parsed.tempoBpm > 0
+            ? parsed.tempoBpm
+            : importedScore.tempoBpm;
+
+        if (typeof importedTitle === 'string') {
+          importedScore.title = importedTitle;
+          setScoreTitle(importedTitle);
+        }
+
+        if (typeof importedComposer === 'string') {
+          importedScore.composer = importedComposer;
+          setScoreComposer(importedComposer);
+        }
+
+        if (Number.isFinite(importedTempo) && importedTempo > 0) {
+          importedScore.tempoBpm = importedTempo;
+          setTempoBpm(importedTempo);
+        }
+
+        setScore(importedScore);
+
+        if (parsed.measureMarkings &&
+            typeof parsed.measureMarkings === 'object') {
           setMeasureMarkings(parsed.measureMarkings);
         }
+
         setActiveMeasure(0);
         setStatusMsg(`Loaded "${file.name}".`);
       } catch {
         setStatusMsg('Failed to parse JSON score file.');
       }
     };
+
+    reader.onerror = () => {
+      setStatusMsg('Could not read the selected score file.');
+    };
+
     reader.readAsText(file);
     e.target.value = '';
   };
@@ -713,6 +785,291 @@ const playbackTimersRef = useRef<number[]>([]);
   
   const [scoreTitle, setScoreTitle] = useState<string>("Untitled Piano Piece");
   const [scoreComposer, setScoreComposer] = useState<string>("Composer");
+
+  const [scoreDocuments, setScoreDocuments] = useState<ScoreLibraryDocument[]>(() => {
+    try {
+      const raw = localStorage.getItem('piano-engraver:documents:v1');
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed) && parsed.length > 0 &&
+          parsed.every((item: any) =>
+            typeof item.id === 'string' &&
+            item.score?.parts?.[0]?.measures &&
+            Array.isArray(item.score.parts[0].measures)
+          )) {
+        return parsed;
+      }
+    } catch {
+      // Start with the current score if the library cannot be read.
+    }
+
+    return [{
+      id: createDocumentId(),
+      title: scoreTitle,
+      composer: scoreComposer,
+      tempoBpm,
+      measureMarkings: structuredClone(measureMarkings),
+      score: structuredClone(score),
+      updatedAt: new Date().toISOString(),
+    }];
+  });
+
+  const [activeDocumentId, setActiveDocumentId] = useState(() => {
+    try {
+      const savedId = localStorage.getItem('piano-engraver:active-document:v1');
+      return scoreDocuments.some((item) => item.id === savedId)
+        ? savedId!
+        : scoreDocuments[0]?.id ?? '';
+    } catch {
+      return scoreDocuments[0]?.id ?? '';
+    }
+  });
+
+  const [showScoreManager, setShowScoreManager] = useState(false);
+  const documentHydratedRef = useRef(false);
+
+  const activeDocument =
+    scoreDocuments.find((item) => item.id === activeDocumentId) ?? null;
+
+  useEffect(() => {
+    if (!documentHydratedRef.current) {
+      documentHydratedRef.current = true;
+      if (activeDocument) {
+        scoreRef.current = activeDocument.score;
+        setScoreState(activeDocument.score);
+        setScoreTitle(activeDocument.title);
+        setScoreComposer(activeDocument.composer);
+        setTempoBpm(activeDocument.tempoBpm);
+        setMeasureMarkings(activeDocument.measureMarkings ?? {});
+        pastRef.current = [];
+        futureRef.current = [];
+      }
+
+      // Persist the initial library, including a newly seeded first document.
+      try {
+        localStorage.setItem(
+          'piano-engraver:documents:v1',
+          JSON.stringify(scoreDocuments)
+        );
+        localStorage.setItem(
+          'piano-engraver:active-document:v1',
+          activeDocumentId
+        );
+      } catch (error) {
+        console.error('Could not initialise document library:', error);
+        setStatusMsg('Could not initialise document library storage.');
+      }
+      return;
+    }
+
+    const saveTimer = window.setTimeout(() => {
+      const updatedAt = new Date().toISOString();
+
+      setScoreDocuments((previous) => {
+        const exists = previous.some((item) => item.id === activeDocumentId);
+        const currentDocument: ScoreLibraryDocument = {
+          id: activeDocumentId,
+          title: scoreTitle,
+          composer: scoreComposer,
+          tempoBpm,
+          measureMarkings: structuredClone(measureMarkings),
+          score: structuredClone(score),
+          updatedAt,
+        };
+
+        const next = exists
+          ? previous.map((item) =>
+              item.id === activeDocumentId ? currentDocument : item
+            )
+          : [...previous, currentDocument];
+
+        try {
+          localStorage.setItem('piano-engraver:documents:v1', JSON.stringify(next));
+          localStorage.setItem('piano-engraver:active-document:v1', activeDocumentId);
+        } catch (error) {
+          console.error('Could not save document library:', error);
+          setStatusMsg('Document autosave failed. Browser storage may be full.');
+        }
+
+        return next;
+      });
+    }, 400);
+
+    return () => window.clearTimeout(saveTimer);
+  }, [
+    score, scoreTitle, scoreComposer, tempoBpm,
+    measureMarkings, activeDocumentId
+  ]);
+
+  const saveCurrentDocument = () => {
+    if (!activeDocumentId) return;
+
+    const updated: ScoreLibraryDocument = {
+      id: activeDocumentId,
+      title: scoreTitle,
+      composer: scoreComposer,
+      tempoBpm,
+      measureMarkings: structuredClone(measureMarkings),
+      score: structuredClone(score),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const exists = scoreDocuments.some(
+      (item) => item.id === activeDocumentId
+    );
+    const nextDocuments = exists
+      ? scoreDocuments.map((item) =>
+          item.id === activeDocumentId ? updated : item
+        )
+      : [...scoreDocuments, updated];
+
+    try {
+      localStorage.setItem(
+        'piano-engraver:documents:v1',
+        JSON.stringify(nextDocuments)
+      );
+      localStorage.setItem(
+        'piano-engraver:active-document:v1',
+        activeDocumentId
+      );
+      setScoreDocuments(nextDocuments);
+      setStatusMsg(`Saved "${scoreTitle}".`);
+    } catch (error) {
+      console.error('Could not save document:', error);
+      setStatusMsg('Save failed. Browser storage may be full.');
+    }
+  };
+
+  const openScoreDocument = (id: string) => {
+    const target = scoreDocuments.find((item) => item.id === id);
+    if (!target) return;
+
+    const current: ScoreLibraryDocument = {
+      id: activeDocumentId,
+      title: scoreTitle,
+      composer: scoreComposer,
+      tempoBpm,
+      measureMarkings: structuredClone(measureMarkings),
+      score: structuredClone(score),
+      updatedAt: new Date().toISOString(),
+    };
+
+    setScoreDocuments((previous) =>
+      previous.map((item) => item.id === activeDocumentId ? current : item)
+    );
+
+    scoreRef.current = target.score;
+    setScoreState(target.score);
+    setScoreTitle(target.title);
+    setScoreComposer(target.composer);
+    setTempoBpm(target.tempoBpm);
+    setMeasureMarkings(target.measureMarkings ?? {});
+    setActiveDocumentId(target.id);
+    setActiveMeasure(0);
+    pastRef.current = [];
+    futureRef.current = [];
+
+    try {
+      localStorage.setItem('piano-engraver:active-document:v1', target.id);
+    } catch {
+      // The active document will still open for this session.
+    }
+
+    setStatusMsg(`Opened "${target.title}".`);
+  };
+
+  const createNewScoreDocument = () => {
+    const current: ScoreLibraryDocument = {
+      id: activeDocumentId,
+      title: scoreTitle,
+      composer: scoreComposer,
+      tempoBpm,
+      measureMarkings: structuredClone(measureMarkings),
+      score: structuredClone(score),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const nextScore = structuredClone(INITIAL_SCORE);
+    nextScore.id = createDocumentId();
+    nextScore.title = 'Untitled Composition';
+    nextScore.composer = 'Composer';
+    nextScore.tempoBpm = 100;
+    nextScore.parts.forEach((part) => {
+      part.measures.forEach((measure) => { measure.events = []; });
+    });
+
+    const newDocument: ScoreLibraryDocument = {
+      id: createDocumentId(),
+      title: 'Untitled Composition',
+      composer: 'Composer',
+      tempoBpm: 100,
+      measureMarkings: {},
+      score: nextScore,
+      updatedAt: new Date().toISOString(),
+    };
+
+    setScoreDocuments((previous) => [
+      ...previous.map((item) => item.id === activeDocumentId ? current : item),
+      newDocument,
+    ]);
+
+    scoreRef.current = nextScore;
+    setScoreState(nextScore);
+    setScoreTitle(newDocument.title);
+    setScoreComposer(newDocument.composer);
+    setTempoBpm(100);
+    setMeasureMarkings({});
+    setActiveDocumentId(newDocument.id);
+    setActiveMeasure(0);
+    pastRef.current = [];
+    futureRef.current = [];
+    setStatusMsg('Created a new composition.');
+  };
+
+  const renameCurrentDocument = () => {
+    const proposed = window.prompt('Enter the composition title:', scoreTitle);
+    if (proposed === null) return;
+    const nextTitle = proposed.trim();
+    if (!nextTitle) {
+      setStatusMsg('A composition title cannot be empty.');
+      return;
+    }
+
+    setScoreTitle(nextTitle);
+    setScore((previous) => ({ ...previous, title: nextTitle }));
+    setScoreDocuments((previous) =>
+      previous.map((item) =>
+        item.id === activeDocumentId ? { ...item, title: nextTitle } : item
+      )
+    );
+    setStatusMsg(`Renamed composition to "${nextTitle}".`);
+  };
+
+  const deleteCurrentDocument = () => {
+    if (scoreDocuments.length <= 1) {
+      setStatusMsg('Keep at least one composition in the library.');
+      return;
+    }
+    if (!window.confirm(`Delete "${scoreTitle}"? This cannot be undone.`)) return;
+
+    const remaining = scoreDocuments.filter(
+      (item) => item.id !== activeDocumentId
+    );
+    const next = remaining[0];
+
+    setScoreDocuments(remaining);
+    scoreRef.current = next.score;
+    setScoreState(next.score);
+    setScoreTitle(next.title);
+    setScoreComposer(next.composer);
+    setTempoBpm(next.tempoBpm);
+    setMeasureMarkings(next.measureMarkings ?? {});
+    setActiveDocumentId(next.id);
+    setActiveMeasure(0);
+    pastRef.current = [];
+    futureRef.current = [];
+    setStatusMsg(`Deleted composition. Opened "${next.title}".`);
+  };
+
 
   const toggleLastEventModifier = (kind: "articulation" | "tie", value?: "none" | "staccato" | "accent" | "tenuto") => {
     if (kind === "articulation" && value) setActiveArticulation(value);
@@ -1622,6 +1979,10 @@ const handleRhythmSearch = () => {
             style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontWeight: 650 }}>
             Open
           </button>
+          <button type="button" onClick={() => setShowScoreManager((open) => !open)}
+            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid #0d9488', background: showScoreManager ? '#0d9488' : 'var(--bg)', color: showScoreManager ? '#fff' : 'var(--text)', fontWeight: 700 }}>
+            Score Manager
+          </button>
           <button type="button" onClick={handleExportJson}
             style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid #2563eb', background: '#2563eb', color: '#fff', fontWeight: 700 }}>
             Save Backup
@@ -1657,6 +2018,54 @@ const handleRhythmSearch = () => {
           </select>
         </div>
       </header>
+
+      {showScoreManager && (
+        <section style={{
+          marginBottom: '18px', padding: '16px',
+          border: '1px solid var(--border)', borderRadius: '12px',
+          background: 'var(--panel)', color: 'var(--text)',
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div>
+              <h2 style={{ margin: '0 0 4px', fontSize: '18px' }}>Score Manager</h2>
+              <div style={{ fontSize: '12px', color: 'var(--muted, #64748b)' }}>
+                {scoreDocuments.length} composition(s) · Active: {scoreTitle}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
+              <button type="button" onClick={createNewScoreDocument}>+ New</button>
+              <button type="button" onClick={saveCurrentDocument}>Save</button>
+              <button type="button" onClick={renameCurrentDocument}>Rename</button>
+              <button type="button" onClick={deleteCurrentDocument}
+                disabled={scoreDocuments.length <= 1}>Delete</button>
+              <button type="button" onClick={() => setShowScoreManager(false)}>Close</button>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gap: '8px', marginTop: '14px' }}>
+            {scoreDocuments.map((item) => (
+              <div key={item.id} style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                gap: '10px', flexWrap: 'wrap', padding: '10px',
+                border: '1px solid var(--border)', borderRadius: '8px',
+                background: item.id === activeDocumentId ? 'var(--bg)' : 'transparent',
+              }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 700 }}>{item.title}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--muted, #64748b)' }}>
+                    {item.composer} · {item.tempoBpm} BPM
+                    {item.id === activeDocumentId ? ' · Current composition' : ''}
+                  </div>
+                </div>
+                <button type="button" onClick={() => openScoreDocument(item.id)}
+                  disabled={item.id === activeDocumentId}>
+                  {item.id === activeDocumentId ? 'Open' : 'Open composition'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
 
       <div className="workspace-layout">
       <aside className="analysis-sidebar">

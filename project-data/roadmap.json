@@ -13,18 +13,153 @@
           "children": [
             {
               "id": "A1.1.1",
-              "title": "Implementation",
-              "task": true
+              "title": "Application shell and responsive layout",
+              "children": [
+                {
+                  "id": "A1.1.1.1",
+                  "title": "Build application shell",
+                  "task": true,
+                  "purpose": "Establish a stable structure for the notation editor.",
+                  "requirements": [
+                    "Define header, ribbon, workspace and supporting regions.",
+                    "Keep the score workspace as the primary working area.",
+                    "Separate application layout from score rendering."
+                  ],
+                  "acceptanceCriteria": [
+                    "All primary regions render without overlap.",
+                    "The score receives the available central space."
+                  ],
+                  "dependencies": [
+                    "Existing React application"
+                  ],
+                  "verificationSteps": [
+                    "Open the editor and inspect all primary regions.",
+                    "Check the browser console for errors."
+                  ]
+                },
+                {
+                  "id": "A1.1.1.2",
+                  "title": "Implement responsive layout",
+                  "task": true,
+                  "purpose": "Keep the editor usable at different viewport sizes.",
+                  "requirements": [
+                    "Adapt panel arrangement to narrow screens.",
+                    "Keep essential controls accessible.",
+                    "Prevent unwanted horizontal overflow."
+                  ],
+                  "acceptanceCriteria": [
+                    "Desktop and mobile layouts remain navigable.",
+                    "Essential controls are not permanently clipped."
+                  ],
+                  "dependencies": [
+                    "Application shell"
+                  ],
+                  "verificationSteps": [
+                    "Test wide, medium and narrow viewport sizes.",
+                    "Check scrolling and control accessibility."
+                  ]
+                }
+              ]
             },
             {
               "id": "A1.1.2",
-              "title": "Integration with related features",
-              "task": true
+              "title": "Workspace panel regions",
+              "children": [
+                {
+                  "id": "A1.1.2.1",
+                  "title": "Define panel responsibilities",
+                  "task": true,
+                  "purpose": "Give each workspace panel a clear purpose.",
+                  "requirements": [
+                    "Identify score, properties and supporting tool regions.",
+                    "Avoid conflicting duplicate controls.",
+                    "Define panel boundaries and responsibilities."
+                  ],
+                  "acceptanceCriteria": [
+                    "Every panel has a documented purpose.",
+                    "Panel content does not conflict."
+                  ],
+                  "dependencies": [
+                    "Application shell"
+                  ],
+                  "verificationSteps": [
+                    "Inspect each panel and its controls.",
+                    "Check that responsibilities are distinct."
+                  ]
+                },
+                {
+                  "id": "A1.1.2.2",
+                  "title": "Integrate panel content",
+                  "task": true,
+                  "purpose": "Keep workspace panels connected to shared score state.",
+                  "requirements": [
+                    "Use shared state for common score information.",
+                    "Update panels when score data changes.",
+                    "Prevent stale or duplicated data."
+                  ],
+                  "acceptanceCriteria": [
+                    "Score edits update relevant panel information.",
+                    "Panel switching does not lose score state."
+                  ],
+                  "dependencies": [
+                    "Score document model"
+                  ],
+                  "verificationSteps": [
+                    "Change score data and inspect dependent panels.",
+                    "Switch panels and verify state consistency."
+                  ]
+                }
+              ]
             },
             {
               "id": "A1.1.3",
-              "title": "Verification and regression testing",
-              "task": true
+              "title": "Panel sizing and resizing",
+              "children": [
+                {
+                  "id": "A1.1.3.1",
+                  "title": "Implement adjustable panel dimensions",
+                  "task": true,
+                  "purpose": "Let users allocate space between workspace panels.",
+                  "requirements": [
+                    "Provide resize handles where appropriate.",
+                    "Enforce minimum usable dimensions.",
+                    "Keep the score area usable."
+                  ],
+                  "acceptanceCriteria": [
+                    "Panels resize without overlapping.",
+                    "Minimum dimensions are respected."
+                  ],
+                  "dependencies": [
+                    "Workspace panel regions"
+                  ],
+                  "verificationSteps": [
+                    "Resize each adjustable panel.",
+                    "Test minimum and maximum dimensions."
+                  ]
+                },
+                {
+                  "id": "A1.1.3.2",
+                  "title": "Maintain layout stability",
+                  "task": true,
+                  "purpose": "Prevent resizing from disrupting the editor.",
+                  "requirements": [
+                    "Preserve panel boundaries during score updates.",
+                    "Handle viewport changes safely.",
+                    "Avoid unnecessary layout jumps."
+                  ],
+                  "acceptanceCriteria": [
+                    "Score rendering remains stable during resizing.",
+                    "No persistent layout overflow occurs."
+                  ],
+                  "dependencies": [
+                    "Adjustable panel dimensions"
+                  ],
+                  "verificationSteps": [
+                    "Resize with a score open.",
+                    "Change viewport size and inspect the layout."
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -34,18 +169,203 @@
           "children": [
             {
               "id": "A1.2.1",
-              "title": "Implementation",
-              "task": true
+              "title": "Ribbon organisation",
+              "children": [
+                {
+                  "id": "A1.2.1.1",
+                  "title": "Organise ribbon tabs and groups",
+                  "task": true,
+                  "purpose": "Make notation commands easy to discover.",
+                  "requirements": [
+                    "Group commands by musical workflow.",
+                    "Use consistent labels and visual hierarchy.",
+                    "Keep related commands together."
+                  ],
+                  "acceptanceCriteria": [
+                    "Each tab has a clear purpose.",
+                    "Related commands are grouped consistently."
+                  ],
+                  "dependencies": [
+                    "Command inventory"
+                  ],
+                  "verificationSteps": [
+                    "Inspect every ribbon tab.",
+                    "Verify command grouping and labels."
+                  ]
+                },
+                {
+                  "id": "A1.2.1.2",
+                  "title": "Connect ribbon commands",
+                  "task": true,
+                  "purpose": "Ensure ribbon controls invoke real application actions.",
+                  "requirements": [
+                    "Connect commands to their action handlers.",
+                    "Reflect relevant application state.",
+                    "Show unavailable actions clearly."
+                  ],
+                  "acceptanceCriteria": [
+                    "Available commands execute correctly.",
+                    "Unavailable commands cannot trigger invalid actions."
+                  ],
+                  "dependencies": [
+                    "Existing action handlers"
+                  ],
+                  "verificationSteps": [
+                    "Test each implemented ribbon command.",
+                    "Check enabled and disabled states."
+                  ]
+                }
+              ]
             },
             {
               "id": "A1.2.2",
-              "title": "Integration with related features",
-              "task": true
+              "title": "Command system and toolbar",
+              "children": [
+                {
+                  "id": "A1.2.2.1",
+                  "title": "Establish reusable command definitions",
+                  "task": true,
+                  "purpose": "Provide a consistent foundation for application actions.",
+                  "requirements": [
+                    "Define stable command identifiers and labels.",
+                    "Centralise command execution where practical.",
+                    "Allow multiple controls to invoke shared commands."
+                  ],
+                  "acceptanceCriteria": [
+                    "Commands have stable identifiers.",
+                    "Equivalent controls invoke the same action."
+                  ],
+                  "dependencies": [
+                    "Existing action handlers"
+                  ],
+                  "verificationSteps": [
+                    "Invoke shared actions from different controls.",
+                    "Check for conflicting behaviour."
+                  ]
+                },
+                {
+                  "id": "A1.2.2.2",
+                  "title": "Implement contextual toolbar behaviour",
+                  "task": true,
+                  "purpose": "Show useful tools for the current editing context.",
+                  "requirements": [
+                    "Identify context-sensitive actions.",
+                    "Update controls when editing context changes.",
+                    "Indicate unavailable actions."
+                  ],
+                  "acceptanceCriteria": [
+                    "Toolbar reflects the active editing context.",
+                    "Actions affect the intended selection."
+                  ],
+                  "dependencies": [
+                    "Reusable command definitions"
+                  ],
+                  "verificationSteps": [
+                    "Change editing context and inspect toolbar.",
+                    "Test actions with different selections."
+                  ]
+                }
+              ]
             },
             {
               "id": "A1.2.3",
-              "title": "Verification and regression testing",
-              "task": true
+              "title": "Menus and command discovery",
+              "children": [
+                {
+                  "id": "A1.2.3.1",
+                  "title": "Organise application menus",
+                  "task": true,
+                  "purpose": "Provide predictable access to application commands.",
+                  "requirements": [
+                    "Group menu items by purpose.",
+                    "Use consistent command names.",
+                    "Provide appropriate menu nesting."
+                  ],
+                  "acceptanceCriteria": [
+                    "Menu structure is consistent and understandable.",
+                    "Commands are discoverable."
+                  ],
+                  "dependencies": [
+                    "Command inventory"
+                  ],
+                  "verificationSteps": [
+                    "Inspect all menus.",
+                    "Check command placement and labels."
+                  ]
+                },
+                {
+                  "id": "A1.2.3.2",
+                  "title": "Implement menu interactions",
+                  "task": true,
+                  "purpose": "Make menus reliable and accessible.",
+                  "requirements": [
+                    "Support opening and closing menus.",
+                    "Handle outside clicks and Escape.",
+                    "Prevent accidental command execution."
+                  ],
+                  "acceptanceCriteria": [
+                    "Menus open and close predictably.",
+                    "Menu actions execute only when selected."
+                  ],
+                  "dependencies": [
+                    "Menu structure"
+                  ],
+                  "verificationSteps": [
+                    "Test mouse and keyboard interactions.",
+                    "Test Escape and outside-click behaviour."
+                  ]
+                }
+              ]
+            },
+            {
+              "id": "A1.2.4",
+              "title": "Keyboard shortcuts and accessibility",
+              "children": [
+                {
+                  "id": "A1.2.4.1",
+                  "title": "Build keyboard shortcut management",
+                  "task": true,
+                  "purpose": "Make frequently used commands accessible through shortcuts.",
+                  "requirements": [
+                    "Define a central shortcut registry.",
+                    "Prevent conflicting shortcut assignments.",
+                    "Support platform-appropriate modifier keys."
+                  ],
+                  "acceptanceCriteria": [
+                    "Registered shortcuts invoke the correct commands.",
+                    "Conflicts are detected and handled."
+                  ],
+                  "dependencies": [
+                    "Reusable command definitions"
+                  ],
+                  "verificationSteps": [
+                    "Test registered shortcuts.",
+                    "Test conflicting shortcut assignments."
+                  ]
+                },
+                {
+                  "id": "A1.2.4.2",
+                  "title": "Support keyboard accessibility",
+                  "task": true,
+                  "purpose": "Allow users to operate interface controls without a mouse.",
+                  "requirements": [
+                    "Provide logical keyboard navigation.",
+                    "Show visible focus indicators.",
+                    "Support keyboard operation of menus and panels."
+                  ],
+                  "acceptanceCriteria": [
+                    "Primary controls are keyboard accessible.",
+                    "Focus remains visible and predictable."
+                  ],
+                  "dependencies": [
+                    "Application menus and panels"
+                  ],
+                  "verificationSteps": [
+                    "Navigate the interface using only a keyboard.",
+                    "Test focus order and Escape behaviour."
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -55,18 +375,153 @@
           "children": [
             {
               "id": "A1.3.1",
-              "title": "Implementation",
-              "task": true
+              "title": "Score navigation",
+              "children": [
+                {
+                  "id": "A1.3.1.1",
+                  "title": "Implement score navigation controls",
+                  "task": true,
+                  "purpose": "Allow efficient movement through large scores.",
+                  "requirements": [
+                    "Navigate between pages and systems.",
+                    "Provide previous and next navigation.",
+                    "Keep navigation connected to the active score."
+                  ],
+                  "acceptanceCriteria": [
+                    "Navigation reaches the intended score location.",
+                    "Navigation works across multiple pages."
+                  ],
+                  "dependencies": [
+                    "Score rendering and page structure"
+                  ],
+                  "verificationSteps": [
+                    "Navigate short and long scores.",
+                    "Test first-page and last-page boundaries."
+                  ]
+                },
+                {
+                  "id": "A1.3.1.2",
+                  "title": "Implement location-aware navigation",
+                  "task": true,
+                  "purpose": "Help users find specific score positions.",
+                  "requirements": [
+                    "Support navigation to measures.",
+                    "Keep selected measure and visible score position consistent.",
+                    "Handle invalid or out-of-range destinations."
+                  ],
+                  "acceptanceCriteria": [
+                    "Valid destinations are reached correctly.",
+                    "Invalid destinations do not break the editor."
+                  ],
+                  "dependencies": [
+                    "Measure and score-position model"
+                  ],
+                  "verificationSteps": [
+                    "Navigate to several measures.",
+                    "Test invalid and boundary destinations."
+                  ]
+                }
+              ]
             },
             {
               "id": "A1.3.2",
-              "title": "Integration with related features",
-              "task": true
+              "title": "Zoom and fit modes",
+              "children": [
+                {
+                  "id": "A1.3.2.1",
+                  "title": "Implement precise zoom controls",
+                  "task": true,
+                  "purpose": "Allow users to inspect notation at suitable magnification.",
+                  "requirements": [
+                    "Provide zoom in and zoom out.",
+                    "Provide a readable zoom percentage.",
+                    "Set sensible minimum and maximum zoom levels."
+                  ],
+                  "acceptanceCriteria": [
+                    "Zoom changes are predictable.",
+                    "Zoom limits are enforced."
+                  ],
+                  "dependencies": [
+                    "Score viewport"
+                  ],
+                  "verificationSteps": [
+                    "Test repeated zoom changes.",
+                    "Check minimum and maximum limits."
+                  ]
+                },
+                {
+                  "id": "A1.3.2.2",
+                  "title": "Implement score fit modes",
+                  "task": true,
+                  "purpose": "Fit notation to available viewing space.",
+                  "requirements": [
+                    "Provide fit-page and fit-width modes.",
+                    "Recalculate fit when viewport dimensions change.",
+                    "Preserve readable notation proportions."
+                  ],
+                  "acceptanceCriteria": [
+                    "Fit modes display the intended score area.",
+                    "Resizing recalculates the fit correctly."
+                  ],
+                  "dependencies": [
+                    "Precise zoom controls"
+                  ],
+                  "verificationSteps": [
+                    "Test fit modes on different page sizes.",
+                    "Resize the viewport and retest."
+                  ]
+                }
+              ]
             },
             {
               "id": "A1.3.3",
-              "title": "Verification and regression testing",
-              "task": true
+              "title": "Viewport and selection tracking",
+              "children": [
+                {
+                  "id": "A1.3.3.1",
+                  "title": "Track active score position",
+                  "task": true,
+                  "purpose": "Keep the visible score aligned with the user's editing position.",
+                  "requirements": [
+                    "Track the active measure and selection.",
+                    "Keep relevant notation visible during editing.",
+                    "Avoid unexpected viewport jumps."
+                  ],
+                  "acceptanceCriteria": [
+                    "Active selections can be brought into view.",
+                    "Normal editing does not cause disruptive jumps."
+                  ],
+                  "dependencies": [
+                    "Score navigation and selection state"
+                  ],
+                  "verificationSteps": [
+                    "Select notes near viewport boundaries.",
+                    "Move between distant score locations."
+                  ]
+                },
+                {
+                  "id": "A1.3.3.2",
+                  "title": "Coordinate viewport and selection changes",
+                  "task": true,
+                  "purpose": "Maintain predictable navigation during score interaction.",
+                  "requirements": [
+                    "Coordinate scrolling with selection changes.",
+                    "Keep selection and visible location consistent.",
+                    "Handle score layout changes safely."
+                  ],
+                  "acceptanceCriteria": [
+                    "Selection remains correctly represented after scrolling.",
+                    "Layout changes do not leave stale viewport positions."
+                  ],
+                  "dependencies": [
+                    "Active score position tracking"
+                  ],
+                  "verificationSteps": [
+                    "Scroll while changing selections.",
+                    "Edit the score and inspect viewport consistency."
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -76,18 +531,153 @@
           "children": [
             {
               "id": "A1.4.1",
-              "title": "Implementation",
-              "task": true
+              "title": "Theme system",
+              "children": [
+                {
+                  "id": "A1.4.1.1",
+                  "title": "Establish consistent theme tokens",
+                  "task": true,
+                  "purpose": "Provide a maintainable foundation for application themes.",
+                  "requirements": [
+                    "Define shared colours and interface design tokens.",
+                    "Cover backgrounds, text, borders and interactive states.",
+                    "Avoid inconsistent hard-coded theme colours."
+                  ],
+                  "acceptanceCriteria": [
+                    "Major interface regions use shared theme tokens.",
+                    "Text and controls remain legible in each theme."
+                  ],
+                  "dependencies": [
+                    "Existing appearance settings"
+                  ],
+                  "verificationSteps": [
+                    "Inspect all major interface regions in each theme.",
+                    "Check contrast and control visibility."
+                  ]
+                },
+                {
+                  "id": "A1.4.1.2",
+                  "title": "Integrate theme switching",
+                  "task": true,
+                  "purpose": "Apply theme changes consistently throughout the application.",
+                  "requirements": [
+                    "Support the existing theme choices.",
+                    "Update all relevant interface regions.",
+                    "Avoid unnecessary component state resets."
+                  ],
+                  "acceptanceCriteria": [
+                    "Theme switching updates the complete interface.",
+                    "Score content and editing state are preserved."
+                  ],
+                  "dependencies": [
+                    "Theme tokens"
+                  ],
+                  "verificationSteps": [
+                    "Switch between available themes.",
+                    "Verify score state remains unchanged."
+                  ]
+                }
+              ]
             },
             {
               "id": "A1.4.2",
-              "title": "Integration with related features",
-              "task": true
+              "title": "Notation display preferences",
+              "children": [
+                {
+                  "id": "A1.4.2.1",
+                  "title": "Define notation display settings",
+                  "task": true,
+                  "purpose": "Separate notation presentation preferences from score content.",
+                  "requirements": [
+                    "Identify configurable notation display options.",
+                    "Define defaults and valid values.",
+                    "Keep display preferences separate from musical data."
+                  ],
+                  "acceptanceCriteria": [
+                    "Display settings have defined defaults.",
+                    "Changing presentation does not alter musical events."
+                  ],
+                  "dependencies": [
+                    "Score rendering model"
+                  ],
+                  "verificationSteps": [
+                    "Change display settings.",
+                    "Compare score data before and after."
+                  ]
+                },
+                {
+                  "id": "A1.4.2.2",
+                  "title": "Apply notation display preferences",
+                  "task": true,
+                  "purpose": "Make notation appearance respond to user preferences.",
+                  "requirements": [
+                    "Apply supported settings to score rendering.",
+                    "Update the display when settings change.",
+                    "Preserve correct notation spacing and readability."
+                  ],
+                  "acceptanceCriteria": [
+                    "Supported settings visibly affect notation.",
+                    "Musical content remains unchanged."
+                  ],
+                  "dependencies": [
+                    "Notation display settings"
+                  ],
+                  "verificationSteps": [
+                    "Test each supported display preference.",
+                    "Check notation readability and layout."
+                  ]
+                }
+              ]
             },
             {
               "id": "A1.4.3",
-              "title": "Verification and regression testing",
-              "task": true
+              "title": "Appearance preferences",
+              "children": [
+                {
+                  "id": "A1.4.3.1",
+                  "title": "Implement persistent appearance preferences",
+                  "task": true,
+                  "purpose": "Remember user interface appearance choices.",
+                  "requirements": [
+                    "Persist supported appearance preferences.",
+                    "Load preferences when the application starts.",
+                    "Provide sensible defaults when no preferences exist."
+                  ],
+                  "acceptanceCriteria": [
+                    "Preferences survive application reloads.",
+                    "Missing or invalid preferences fall back safely."
+                  ],
+                  "dependencies": [
+                    "Theme system"
+                  ],
+                  "verificationSteps": [
+                    "Change preferences and reload the application.",
+                    "Test missing and invalid stored values."
+                  ]
+                },
+                {
+                  "id": "A1.4.3.2",
+                  "title": "Provide display preference controls",
+                  "task": true,
+                  "purpose": "Make appearance settings easy to discover and adjust.",
+                  "requirements": [
+                    "Group related appearance settings.",
+                    "Use clear labels and suitable control types.",
+                    "Apply changes without unnecessary reloads."
+                  ],
+                  "acceptanceCriteria": [
+                    "Users can discover and change supported settings.",
+                    "Changes take effect predictably."
+                  ],
+                  "dependencies": [
+                    "Appearance preference storage"
+                  ],
+                  "verificationSteps": [
+                    "Change each available setting.",
+                    "Verify the visible result and persistence."
+                  ]
+                }
+              ]
             }
           ]
         },
@@ -97,18 +687,153 @@
           "children": [
             {
               "id": "A1.5.1",
-              "title": "Implementation",
-              "task": true
+              "title": "Panel arrangement",
+              "children": [
+                {
+                  "id": "A1.5.1.1",
+                  "title": "Implement panel visibility controls",
+                  "task": true,
+                  "purpose": "Let users show and hide optional workspace panels.",
+                  "requirements": [
+                    "Provide controls to show and hide supported panels.",
+                    "Keep essential editing access available.",
+                    "Avoid losing panel content when hidden."
+                  ],
+                  "acceptanceCriteria": [
+                    "Optional panels can be shown and hidden.",
+                    "Hiding a panel does not destroy its state."
+                  ],
+                  "dependencies": [
+                    "Workspace panel regions"
+                  ],
+                  "verificationSteps": [
+                    "Toggle each supported panel.",
+                    "Verify panel content after reopening."
+                  ]
+                },
+                {
+                  "id": "A1.5.1.2",
+                  "title": "Implement panel arrangement",
+                  "task": true,
+                  "purpose": "Allow users to organise the workspace.",
+                  "requirements": [
+                    "Support available panel positions.",
+                    "Maintain valid panel dimensions.",
+                    "Prevent invalid or overlapping arrangements."
+                  ],
+                  "acceptanceCriteria": [
+                    "Supported arrangements render correctly.",
+                    "Invalid arrangements are rejected or corrected."
+                  ],
+                  "dependencies": [
+                    "Panel sizing and visibility"
+                  ],
+                  "verificationSteps": [
+                    "Test supported panel arrangements.",
+                    "Check layout boundaries and resizing."
+                  ]
+                }
+              ]
             },
             {
               "id": "A1.5.2",
-              "title": "Integration with related features",
-              "task": true
+              "title": "Workspace presets",
+              "children": [
+                {
+                  "id": "A1.5.2.1",
+                  "title": "Define workspace presets",
+                  "task": true,
+                  "purpose": "Provide useful predefined workspace arrangements.",
+                  "requirements": [
+                    "Define practical workspace configurations.",
+                    "Specify visible panels and arrangement settings.",
+                    "Provide a reliable default preset."
+                  ],
+                  "acceptanceCriteria": [
+                    "Each preset has a valid configuration.",
+                    "The default workspace can always be restored."
+                  ],
+                  "dependencies": [
+                    "Panel arrangement system"
+                  ],
+                  "verificationSteps": [
+                    "Inspect each preset definition.",
+                    "Validate the default configuration."
+                  ]
+                },
+                {
+                  "id": "A1.5.2.2",
+                  "title": "Apply workspace presets",
+                  "task": true,
+                  "purpose": "Let users switch between workspace arrangements.",
+                  "requirements": [
+                    "Provide preset selection controls.",
+                    "Apply all preset settings consistently.",
+                    "Avoid changing score content."
+                  ],
+                  "acceptanceCriteria": [
+                    "Selecting a preset applies its arrangement.",
+                    "Score content remains unchanged."
+                  ],
+                  "dependencies": [
+                    "Workspace preset definitions"
+                  ],
+                  "verificationSteps": [
+                    "Switch between presets.",
+                    "Verify panel arrangement and score integrity."
+                  ]
+                }
+              ]
             },
             {
               "id": "A1.5.3",
-              "title": "Verification and regression testing",
-              "task": true
+              "title": "Persistence and recovery",
+              "children": [
+                {
+                  "id": "A1.5.3.1",
+                  "title": "Persist workspace configuration",
+                  "task": true,
+                  "purpose": "Restore the user's preferred workspace between sessions.",
+                  "requirements": [
+                    "Save panel visibility and arrangement.",
+                    "Save supported workspace preferences.",
+                    "Load saved settings when the application starts."
+                  ],
+                  "acceptanceCriteria": [
+                    "Workspace settings survive application reloads.",
+                    "Missing settings use safe defaults."
+                  ],
+                  "dependencies": [
+                    "Workspace presets and preferences"
+                  ],
+                  "verificationSteps": [
+                    "Change workspace settings and reload.",
+                    "Verify the restored arrangement."
+                  ]
+                },
+                {
+                  "id": "A1.5.3.2",
+                  "title": "Implement workspace reset and recovery",
+                  "task": true,
+                  "purpose": "Recover from invalid or unwanted workspace configurations.",
+                  "requirements": [
+                    "Provide a reset to default workspace action.",
+                    "Validate saved workspace data before applying it.",
+                    "Recover safely from corrupted settings."
+                  ],
+                  "acceptanceCriteria": [
+                    "Users can restore the default workspace.",
+                    "Invalid settings do not prevent the editor opening."
+                  ],
+                  "dependencies": [
+                    "Workspace persistence"
+                  ],
+                  "verificationSteps": [
+                    "Test workspace reset.",
+                    "Test missing and invalid saved configurations."
+                  ]
+                }
+              ]
             }
           ]
         }

@@ -69,9 +69,23 @@ function loadProgress(): ProgressFile {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved) as ProgressFile;
+      const tasks = { ...initialProgress.tasks, ...parsed.tasks };
+
+      // These project-file updates must override older browser records.
+      const updatedProjectTasks = [
+        'A2.1.1', 'A2.1.2', 'A2.1.3',
+        'A2.5.1', 'A2.5.2', 'A2.5.3',
+      ];
+
+      for (const id of updatedProjectTasks) {
+        if (initialProgress.tasks[id]) {
+          tasks[id] = initialProgress.tasks[id];
+        }
+      }
+
       return {
         version: 1,
-        tasks: { ...initialProgress.tasks, ...parsed.tasks },
+        tasks,
       };
     }
   } catch {
@@ -234,7 +248,24 @@ export function DevelopmentCenter({ onBack }: { onBack: () => void }) {
     }
   }, [progress]);
 
-  const allTasks = Object.values(progress.tasks);
+  const allTasks = useMemo(() => {
+    const currentTasks: TaskRecord[] = [];
+
+    const collect = (nodes: RoadmapNode[]) => {
+      for (const node of nodes) {
+        if (node.task) {
+          const record =
+            progress.tasks[node.id] ?? initialProgress.tasks[node.id];
+          if (record) currentTasks.push(record);
+        }
+        if (node.children) collect(node.children);
+      }
+    };
+
+    collect(roadmap.aspects);
+    return currentTasks;
+  }, [progress]);
+
   const totalTasks = allTasks.length;
   const overallImplementation = totalTasks
     ? allTasks.reduce((sum, task) => sum + statusWeight[task.status], 0) / totalTasks
