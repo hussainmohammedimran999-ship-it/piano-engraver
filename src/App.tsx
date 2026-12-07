@@ -2807,32 +2807,59 @@ const playbackTimersRef = useRef<number[]>([]);
       return;
     }
     const intervalId = window.setInterval(() => {
-      setPlaybackBeat((prevBeat) => {
-        const nextBeat = prevBeat < effectiveBeatsPerMeasure ? prevBeat + 1 : 1;
-        if (nextBeat === 1) {
-          setPlaybackMeasure((prevMeasure) => {
-            if (prevMeasure >= safeEndMeasure) {
-              if (loopPlayback) {
-                return 1;
-              }
-              setIsPlaying(false);
-              return safeEndMeasure;
-            }
-            return prevMeasure + 1;
-          });
+      setCountInBeatsRemaining((prevCountIn) => {
+        if (prevCountIn > 1) {
+          const remaining = prevCountIn - 1;
+          const beatInBar =
+            ((safeCountInBars * effectiveBeatsPerMeasure - remaining) % effectiveBeatsPerMeasure) + 1;
+          triggerWebAudioPulse(beatInBar);
+          return remaining;
         }
-        triggerWebAudioPulse(nextBeat);
-        return nextBeat;
+        setPlaybackBeat((prevBeat) => {
+          const nextBeat = prevBeat < effectiveBeatsPerMeasure ? prevBeat + 1 : 1;
+          if (nextBeat === 1) {
+            setPlaybackMeasure((prevMeasure) => {
+              if (prevMeasure >= safeEndMeasure) {
+                if (loopPlayback) {
+                  return 1;
+                }
+                setIsPlaying(false);
+                return safeEndMeasure;
+              }
+              return prevMeasure + 1;
+            });
+          }
+          triggerWebAudioPulse(nextBeat);
+          return nextBeat;
+        });
+        return 0;
       });
     }, scaledBeatMs);
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [isPlaying, scaledBeatMs, effectiveBeatsPerMeasure, loopPlayback, safeEndMeasure]);
+  }, [isPlaying, scaledBeatMs, effectiveBeatsPerMeasure, loopPlayback, safeEndMeasure, safeCountInBars]);
 
   const [loopPlayback, setLoopPlayback] = useState<boolean>(true);
   const [playbackEndMeasure, setPlaybackEndMeasure] = useState<number>(8);
   const safeEndMeasure = Math.max(1, Math.min(256, playbackEndMeasure || 8));
+
+  const [countInBars, setCountInBars] = useState<number>(1);
+  const [countInBeatsRemaining, setCountInBeatsRemaining] = useState<number>(0);
+  const safeCountInBars = Math.max(0, Math.min(4, countInBars || 0));
+  const toggleScorePlaybackWithCountIn = () => {
+    setIsPlaying((prevPlaying) => {
+      const nextPlaying = !prevPlaying;
+      if (nextPlaying && safeCountInBars > 0) {
+        const totalCountInBeats = safeCountInBars * effectiveBeatsPerMeasure;
+        setCountInBeatsRemaining(totalCountInBeats);
+        triggerWebAudioPulse(1);
+      } else {
+        setCountInBeatsRemaining(0);
+      }
+      return nextPlaying;
+    });
+  };
 
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
@@ -3506,7 +3533,7 @@ const handleRhythmSearch = () => {
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
               <span>Playback (A13.1):</span>
-              <button type="button" onClick={toggleScorePlayback}>
+              <button type="button" onClick={toggleScorePlaybackWithCountIn}>
                 {isPlaying ? 'Pause' : 'Play'}
               </button>
               <button type="button" onClick={stepPlaybackCursor}>
@@ -3579,6 +3606,25 @@ const handleRhythmSearch = () => {
                 />{' '}
                 {loopPlayback ? 'Loop to M1' : 'Stop at End'}
               </label>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Count-In (A13):</span>
+              <label>
+                Bars:{' '}
+                <select
+                  value={safeCountInBars}
+                  onChange={(e) => setCountInBars(Number(e.target.value) || 0)}
+                >
+                  <option value={0}>0 Bars</option>
+                  <option value={1}>1 Bar</option>
+                  <option value={2}>2 Bars</option>
+                </select>
+              </label>
+              <span>
+                {countInBeatsRemaining > 0
+                  ? `Counting in (${countInBeatsRemaining} beats left)`
+                  : 'Ready / In-score'}
+              </span>
             </div>
           </span>
         </div>
