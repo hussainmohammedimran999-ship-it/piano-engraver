@@ -3264,6 +3264,53 @@ const playbackTimersRef = useRef<number[]>([]);
     return Math.max(0, Math.min(100, Math.round(clamped / stepPct) * stepPct));
   };
 
+  const [sceneGlideCycleCount, setSceneGlideCycleCount] = useState<number>(0);
+  const [sceneGlideProgressPct, setSceneGlideProgressPct] = useState<number>(0);
+  const [sceneGlideMinPct, setSceneGlideMinPct] = useState<number>(0);
+  const [sceneGlideMaxPct, setSceneGlideMaxPct] = useState<number>(100);
+  const [sceneGlideAutoArm, setSceneGlideAutoArm] = useState<boolean>(false);
+  const sceneGlideCycleRef = useRef<{
+    startPct: number;
+    targetPct: number;
+    startedAt: number;
+  } | null>(null);
+
+  const safeSceneGlideMinPct = Math.max(0, Math.min(95, Math.round(sceneGlideMinPct)));
+  const safeSceneGlideMaxPct = Math.max(
+    safeSceneGlideMinPct + 5,
+    Math.min(100, Math.round(sceneGlideMaxPct))
+  );
+
+  const clampSceneGlideRange = (pct: number): number =>
+    Math.max(safeSceneGlideMinPct, Math.min(safeSceneGlideMaxPct, Math.round(pct)));
+
+  const resetSceneGlide = () => {
+    stopSceneGlide();
+    sceneGlideCycleRef.current = null;
+    setSceneGlideCycleCount(0);
+    setSceneGlideProgressPct(0);
+    const resetPct = clampSceneGlideRange(safeSceneGlideMinPct);
+    setSceneMorphPct(resetPct);
+    applyMorphedScenes(sceneMorphSource, sceneMorphTarget, resetPct / 100);
+  };
+
+  const flipSceneGlideDirection = () => {
+    const activeCycle = sceneGlideCycleRef.current;
+    if (activeCycle) {
+      const nextStart = activeCycle.targetPct;
+      const nextTarget = activeCycle.startPct;
+      activeCycle.startPct = nextStart;
+      activeCycle.targetPct = nextTarget;
+      activeCycle.startedAt = Date.now();
+      return;
+    }
+    const invertedPct = clampSceneGlideRange(
+      safeSceneGlideMaxPct - (safeSceneGlidePct - safeSceneGlideMinPct)
+    );
+    setSceneMorphPct(invertedPct);
+    applyMorphedScenes(sceneMorphSource, sceneMorphTarget, invertedPct / 100);
+  };
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -4904,6 +4951,53 @@ const handleRhythmSearch = () => {
                   {step === 0 ? 'Free' : `${step}%`}
                 </button>
               ))}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Scene Glide Telemetry & Actions (A13):</span>
+              <span>
+                Cycle #{sceneGlideCycleCount} | Progress {sceneGlideProgressPct}%
+              </span>
+              <button type="button" onClick={flipSceneGlideDirection}>
+                Reverse / Flip Glide
+              </button>
+              <label>
+                Min {safeSceneGlideMinPct}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={90}
+                  step={5}
+                  value={safeSceneGlideMinPct}
+                  onChange={(e) => setSceneGlideMinPct(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Max {safeSceneGlideMaxPct}%:{' '}
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  step={5}
+                  value={safeSceneGlideMaxPct}
+                  onChange={(e) => setSceneGlideMaxPct(Number(e.target.value))}
+                />
+              </label>
+              <button
+                type="button"
+                aria-pressed={sceneGlideAutoArm}
+                onClick={() => {
+                  const nextArm = !sceneGlideAutoArm;
+                  setSceneGlideAutoArm(nextArm);
+                  if (nextArm && !isSceneGliding) {
+                    startSceneGlide(safeSceneGlideMaxPct);
+                  }
+                }}
+              >
+                {sceneGlideAutoArm ? 'Auto-Arm: ON' : 'Auto-Arm: OFF'}
+              </button>
+              <button type="button" onClick={resetSceneGlide}>
+                Reset Glide
+              </button>
             </div>
           </span>
         </div>
