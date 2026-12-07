@@ -111,6 +111,8 @@ export const GrandStaffCanvas: React.FC<Props> = ({
     lyricFontSizePx: 12,
     textAlign: 'left',
   },
+
+  chordsByMeasure = {},
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
