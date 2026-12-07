@@ -3236,6 +3236,24 @@ const playbackTimersRef = useRef<number[]>([]);
   );
   const effectiveSceneGlideMs = sceneGlideTempoSync ? tempoSyncedGlideMs : safeSceneGlideMs;
 
+  const A13_GLIDE_SWING_PRESETS = [0, 25, 50, 67, 100] as const;
+  const [sceneGlideSwingPct, setSceneGlideSwingPct] = useState<number>(0);
+  const safeSceneGlideSwingPct = Math.max(0, Math.min(100, Math.round(sceneGlideSwingPct)));
+  const safeSceneGlideSwing = safeSceneGlideSwingPct / 100;
+
+  const applySceneGlideGroove = (
+    curvedProgress: number,
+    elapsedMs: number,
+    swingRatio: number
+  ): number => {
+    const base = Math.max(0, Math.min(1, curvedProgress));
+    if (swingRatio <= 0 || base <= 0 || base >= 1) return base;
+    const beatMs = Math.max(120, 60000 / activeTempoBpm);
+    const beatPhase = ((elapsedMs % beatMs) / beatMs) * Math.PI * 2;
+    const grooveOffset = Math.sin(beatPhase) * 0.08 * swingRatio * Math.sin(base * Math.PI);
+    return Math.max(0, Math.min(1, base + grooveOffset));
+  };
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -3263,7 +3281,8 @@ const playbackTimersRef = useRef<number[]>([]);
       const elapsed = Date.now() - cycleStartedAt;
       const progress = Math.min(1, elapsed / durationMs);
       const easedProgress = applySceneGlideCurve(progress, sceneGlideCurve);
-      const nextPct = Math.round(cycleStartPct + (cycleTargetPct - cycleStartPct) * easedProgress);
+      const groovedProgress = applySceneGlideGroove(easedProgress, elapsed, safeSceneGlideSwing);
+      const nextPct = Math.round(cycleStartPct + (cycleTargetPct - cycleStartPct) * groovedProgress);
       setSceneMorphPct(nextPct);
       applyMorphedScenes(sceneMorphSource, sceneMorphTarget, nextPct / 100);
       if (progress >= 1) {
@@ -4821,6 +4840,30 @@ const handleRhythmSearch = () => {
               >
                 Sync ms Slider
               </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Scene Glide Swing / Groove (A13):</span>
+              <label>
+                Swing {safeSceneGlideSwingPct}% ({safeSceneGlideSwing.toFixed(2)}):{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={1}
+                  value={safeSceneGlideSwingPct}
+                  onChange={(e) => setSceneGlideSwingPct(Number(e.target.value))}
+                />
+              </label>
+              {A13_GLIDE_SWING_PRESETS.map((pct) => (
+                <button
+                  key={pct}
+                  type="button"
+                  aria-pressed={safeSceneGlideSwingPct === pct}
+                  onClick={() => setSceneGlideSwingPct(pct)}
+                >
+                  {pct === 0 ? 'Straight (0%)' : `${pct}%`}
+                </button>
+              ))}
             </div>
           </span>
         </div>
