@@ -3037,6 +3037,13 @@ const playbackTimersRef = useRef<number[]>([]);
   const safeReverbMix = safeReverbMixPct / 100;
   const safeRoomSize = safeRoomSizePct / 100;
 
+  const [toneFilterPct, setToneFilterPct] = useState<number>(0);
+  const [filterCutoffPct, setFilterCutoffPct] = useState<number>(70);
+  const safeToneFilterPct = Math.max(-100, Math.min(100, Math.round(toneFilterPct)));
+  const safeFilterCutoffPct = Math.max(10, Math.min(100, Math.round(filterCutoffPct)));
+  const safeToneFilter = safeToneFilterPct / 100;
+  const safeFilterCutoff = safeFilterCutoffPct / 100;
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -4158,6 +4165,56 @@ const handleRhythmSearch = () => {
                 }}
               >
                 Concert Hall
+              </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>EQ / Tone Filter (A13):</span>
+              <label>
+                Tone {safeToneFilterPct > 0 ? `+${safeToneFilterPct}% Bright` : safeToneFilterPct < 0 ? `${safeToneFilterPct}% Warm` : 'Neutral'}:{' '}
+                <input
+                  type="range"
+                  min={-100}
+                  max={100}
+                  value={safeToneFilterPct}
+                  onChange={(e) => setToneFilterPct(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Cutoff {safeFilterCutoffPct}% ({safeFilterCutoff.toFixed(2)}x):{' '}
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  value={safeFilterCutoffPct}
+                  onChange={(e) => setFilterCutoffPct(Number(e.target.value))}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setToneFilterPct(-55);
+                  setFilterCutoffPct(45);
+                }}
+              >
+                Warm
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setToneFilterPct(0);
+                  setFilterCutoffPct(70);
+                }}
+              >
+                Neutral
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setToneFilterPct(55);
+                  setFilterCutoffPct(95);
+                }}
+              >
+                Bright
               </button>
             </div>
           </span>
