@@ -260,7 +260,43 @@ const [rhythmMessage, setRhythmMessage] = useState('');
     pitch: `${d.note}${baseOctave + d.octAdd}`,
     isSharp: d.isSharp,
   }));
-  const [activeStaff, setActiveStaff] = useState<0 | 1>(0);
+  const INSTRUMENT_DEFINITIONS = [
+  { id: 'grand-piano', label: 'Grand Piano', minMidi: 21, maxMidi: 108, rangeLabel: 'A0–C8', defaultClef: undefined },
+  { id: 'harp', label: 'Concert Harp', minMidi: 24, maxMidi: 103, rangeLabel: 'C1–G7', defaultClef: undefined },
+  { id: 'cello', label: 'Cello', minMidi: 36, maxMidi: 76, rangeLabel: 'C2–E5', defaultClef: 'bass' },
+  { id: 'violin', label: 'Violin', minMidi: 55, maxMidi: 103, rangeLabel: 'G3–G7', defaultClef: 'treble' },
+] as const;
+
+const TRANSPOSING_PROFILES = [
+  { id: 'concert', label: 'Concert Pitch (C)', semitones: 0 },
+  { id: 'bb', label: 'Bb Instrument (+2)', semitones: 2 },
+  { id: 'eb', label: 'Eb Instrument (-3)', semitones: -3 },
+  { id: 'f-horn', label: 'F Instrument (+7)', semitones: 7 },
+] as const;
+
+const TIME_SIGNATURE_PRESETS = [
+  { id: '4/4', label: '4/4', beats: 4, beatType: 4, grouping: '2+2' },
+  { id: '3/4', label: '3/4', beats: 3, beatType: 4, grouping: '1+1+1' },
+  { id: '6/8', label: '6/8', beats: 6, beatType: 8, grouping: '3+3' },
+  { id: '5/4', label: '5/4', beats: 5, beatType: 4, grouping: '3+2' },
+  { id: '7/8', label: '7/8', beats: 7, beatType: 8, grouping: '2+2+3' },
+] as const;
+
+const TUPLET_PRESETS = [
+  { id: '3:2', label: '3:2 Triplet', actual: 3, normal: 2 },
+  { id: '5:4', label: '5:4 Quintuplet', actual: 5, normal: 4 },
+  { id: '6:4', label: '6:4 Sextuplet', actual: 6, normal: 4 },
+  { id: '7:4', label: '7:4 Septuplet', actual: 7, normal: 4 },
+] as const;
+
+const PICKUP_PRESETS = [
+  { id: '1/8', label: '1/8 Pickup', beats: 1, beatType: 8 },
+  { id: '1/4', label: '1/4 Pickup', beats: 1, beatType: 4 },
+  { id: '3/8', label: '3/8 Pickup', beats: 3, beatType: 8 },
+  { id: '1/2', label: '1/2 Pickup', beats: 1, beatType: 2 },
+] as const;
+
+const [activeStaff, setActiveStaff] = useState<number>(0);
   const [activeVoice, setActiveVoice] = useState<1 | 2>(1);
   const [selectedDuration, setSelectedDuration] = useState<number>(960);
   const [chordStackMode, setChordStackMode] = useState<boolean>(false);
@@ -670,6 +706,368 @@ const playbackTimersRef = useRef<number[]>([]);
         ? `Set piano marking (${marking}) on bar ${rangeStartBar + 1}.`
         : `Cleared piano marking on bar ${rangeStartBar + 1}.`
     );
+  };
+
+  const addStaff = () => {
+    let nextIdx = 0;
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const staves = next.parts?.[0]?.staves;
+      if (Array.isArray(staves)) {
+        nextIdx = staves.length;
+        const defaultClef = nextIdx % 2 === 0 ? 'treble' : 'bass';
+        staves.push({ index: nextIdx, clef: defaultClef });
+      }
+      return next;
+    });
+    setActiveStaff(nextIdx);
+    setStatusMsg(`Added Staff ${nextIdx + 1}.`);
+  };
+
+  const removeActiveStaff = () => {
+    const staves = score?.parts?.[0]?.staves;
+    if (!Array.isArray(staves) || staves.length <= 1) {
+      setStatusMsg('Cannot remove the last remaining staff.');
+      return;
+    }
+    const removedIdx = Math.max(0, Math.min(activeStaff, staves.length - 1));
+    const nextActive = Math.max(0, Math.min(removedIdx, staves.length - 2));
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const curStaves = next.parts?.[0]?.staves;
+      if (!Array.isArray(curStaves) || curStaves.length <= 1) return prev;
+      const filtered = curStaves
+        .filter((_: any, i: number) => i !== removedIdx)
+        .map((s: any, i: number) => ({ ...s, index: i }));
+      next.parts[0].staves = filtered;
+      if (Array.isArray(next.parts?.[0]?.measures)) {
+        for (const m of next.parts[0].measures) {
+          if (Array.isArray(m.events)) {
+            m.events = m.events
+              .filter((ev: any) => ev.staffIndex !== removedIdx)
+              .map((ev: any) => ({
+                ...ev,
+                staffIndex: ev.staffIndex > removedIdx ? ev.staffIndex - 1 : ev.staffIndex,
+              }));
+          }
+        }
+      }
+      return next;
+    });
+    setActiveStaff(nextActive);
+    setStatusMsg(`Removed Staff ${removedIdx + 1}; active staff is now Staff ${nextActive + 1}.`);
+  };
+
+  const applyTimeSignaturePreset = (presetId: string) => {
+    const preset = TIME_SIGNATURE_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    const barIdx = Math.max(0, rangeStartBar);
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      if (!Array.isArray(measures) || measures.length === 0) return prev;
+      const targetIdx = Math.min(barIdx, measures.length - 1);
+      for (let i = targetIdx; i < measures.length; i++) {
+        measures[i].timeSignature = { beats: preset.beats, beatType: preset.beatType };
+        measures[i].beatGrouping = preset.grouping;
+      }
+      return next;
+    });
+    setStatusMsg(`Set time signature ${preset.label} (grouping ${preset.grouping}) from bar ${barIdx + 1}.`);
+  };
+
+  const setMeasureBeatGrouping = (grouping: string) => {
+    const barIdx = Math.max(0, rangeStartBar);
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      if (!Array.isArray(measures) || measures.length === 0) return prev;
+      const targetIdx = Math.min(barIdx, measures.length - 1);
+      measures[targetIdx].beatGrouping = grouping;
+      return next;
+    });
+    setStatusMsg(`Set bar ${barIdx + 1} beat grouping to ${grouping}.`);
+  };
+
+  const validateMeasureRhythm = () => {
+    const measures = score?.parts?.[0]?.measures;
+    if (!Array.isArray(measures) || measures.length === 0) {
+      setStatusMsg('No measures available to validate rhythm.');
+      return;
+    }
+    const barIdx = Math.max(0, Math.min(rangeStartBar, measures.length - 1));
+    const m = measures[barIdx];
+    const beats = Number(m?.timeSignature?.beats ?? 4);
+    const beatType = Number(m?.timeSignature?.beatType ?? 4);
+    const divisions = Number(m?.divisions ?? 4);
+    const expectedTicks = Math.max(1, Math.round((beats * (4 / Math.max(1, beatType))) * divisions));
+    const events = Array.isArray(m?.events)
+      ? m.events.filter((ev: any) => ev.staffIndex === activeStaff)
+      : [];
+    const actualTicks = events.reduce((sum: number, ev: any) => {
+      const dur = Number(ev?.duration ?? ev?.durationTicks ?? 0);
+      return sum + (Number.isFinite(dur) ? dur : 0);
+    }, 0);
+    const status =
+      actualTicks === expectedTicks
+        ? 'Balanced'
+        : actualTicks < expectedTicks
+          ? 'Underfull'
+          : 'Overfull';
+    setStatusMsg(
+      `Bar ${barIdx + 1} Staff ${activeStaff + 1} (${beats}/${beatType}): ${status} (${actualTicks}/${expectedTicks} ticks).`
+    );
+  };
+
+  const applyTupletToActiveMeasure = (presetId: string) => {
+    const preset = TUPLET_PRESETS.find((t) => t.id === presetId);
+    if (!preset) return;
+    const barIdx = Math.max(0, rangeStartBar);
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      if (!Array.isArray(measures) || measures.length === 0) return prev;
+      const targetIdx = Math.min(barIdx, measures.length - 1);
+      const m = measures[targetIdx];
+      const divisions = Number(m?.divisions ?? 4);
+      const spanTicks = Math.max(1, preset.normal * (divisions / 2));
+      const tuplets = Array.isArray(m.tuplets) ? [...m.tuplets] : [];
+      tuplets.push({
+        id: `tuplet-${Date.now()}-${tuplets.length + 1}`,
+        actual: preset.actual,
+        normal: preset.normal,
+        label: preset.label,
+        staffIndex: activeStaff,
+        spanTicks,
+      });
+      m.tuplets = tuplets;
+      return next;
+    });
+    setStatusMsg(`Added ${preset.label} on bar ${barIdx + 1}, staff ${activeStaff + 1}.`);
+  };
+
+  const applyPickupMeasure = (presetId: string) => {
+    const preset = PICKUP_PRESETS.find((p) => p.id === presetId);
+    if (!preset) return;
+    const barIdx = Math.max(0, rangeStartBar);
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      if (!Array.isArray(measures) || measures.length === 0) return prev;
+      const targetIdx = Math.min(barIdx, measures.length - 1);
+      const m = measures[targetIdx];
+      const divisions = Number(m?.divisions ?? 4);
+      const pickupTicks = Math.max(1, Math.round((preset.beats * (4 / Math.max(1, preset.beatType))) * divisions));
+      m.isPickup = true;
+      m.pickupBeats = preset.beats;
+      m.pickupBeatType = preset.beatType;
+      m.pickupTicks = pickupTicks;
+      return next;
+    });
+    setStatusMsg(`Set bar ${barIdx + 1} as pickup (${preset.beats}/${preset.beatType}).`);
+  };
+
+  const buildBlankMeasure = (template: any, measureNumber: number) => ({
+    number: measureNumber,
+    timeSignature: template?.timeSignature ?? { beats: 4, beatType: 4 },
+    divisions: template?.divisions ?? 4,
+    events: [],
+  });
+
+  const appendMeasure = () => {
+    let nextIdx = 0;
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      if (!Array.isArray(measures)) return prev;
+      const template = measures[measures.length - 1];
+      measures.push(buildBlankMeasure(template, measures.length + 1));
+      measures.forEach((m: any, idx: number) => {
+        m.number = idx + 1;
+      });
+      nextIdx = measures.length - 1;
+      return next;
+    });
+    setRangeStartBar(nextIdx);
+    setStatusMsg(`Added measure ${nextIdx + 1}.`);
+  };
+
+  const insertMeasureBeforeActive = () => {
+    const measures = score?.parts?.[0]?.measures;
+    const insertIdx = Array.isArray(measures) && measures.length > 0
+      ? Math.max(0, Math.min(rangeStartBar, measures.length))
+      : 0;
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const list = next.parts?.[0]?.measures;
+      if (!Array.isArray(list)) return prev;
+      const clamped = Math.max(0, Math.min(insertIdx, list.length));
+      const template = list[Math.max(0, Math.min(clamped, list.length - 1))];
+      list.splice(clamped, 0, buildBlankMeasure(template, clamped + 1));
+      list.forEach((m: any, idx: number) => {
+        m.number = idx + 1;
+      });
+      return next;
+    });
+    setRangeStartBar(insertIdx);
+    setStatusMsg(`Inserted measure at bar ${insertIdx + 1}.`);
+  };
+
+  const deleteActiveMeasure = () => {
+    const measures = score?.parts?.[0]?.measures;
+    if (!Array.isArray(measures) || measures.length === 0) return;
+    const delIdx = Math.max(0, Math.min(rangeStartBar, measures.length - 1));
+    const nextIdx = measures.length <= 1 ? 0 : Math.min(delIdx, measures.length - 2);
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const list = next.parts?.[0]?.measures;
+      if (!Array.isArray(list) || list.length === 0) return prev;
+      const target = Math.max(0, Math.min(delIdx, list.length - 1));
+      if (list.length === 1) {
+        const template = list[0];
+        next.parts[0].measures = [buildBlankMeasure(template, 1)];
+      } else {
+        list.splice(target, 1);
+        list.forEach((m: any, idx: number) => {
+          m.number = idx + 1;
+        });
+      }
+      return next;
+    });
+    setRangeStartBar(nextIdx);
+    setStatusMsg(`Deleted measure ${delIdx + 1}; active bar is now ${nextIdx + 1}.`);
+  };
+
+  const setPartTransposition = (profileId: string) => {
+    const profile = TRANSPOSING_PROFILES.find((p) => p.id === profileId);
+    if (!profile) return;
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      if (next.parts?.[0]) {
+        next.parts[0].transpositionId = profile.id;
+        next.parts[0].transpositionSemitones = profile.semitones;
+        next.parts[0].transpositionLabel = profile.label;
+      }
+      return next;
+    });
+    setStatusMsg(`Set transposition to ${profile.label}.`);
+  };
+
+  const applyInstrumentChangeAtBar = (instrumentId: string) => {
+    const def = INSTRUMENT_DEFINITIONS.find((item) => item.id === instrumentId) ?? INSTRUMENT_DEFINITIONS[0];
+    const barIndex = Math.max(0, rangeStartBar);
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      if (next.parts?.[0]) {
+        next.parts[0].instrument = def.id;
+        next.parts[0].instrumentRange = {
+          minMidi: def.minMidi,
+          maxMidi: def.maxMidi,
+          rangeLabel: def.rangeLabel,
+        };
+        const existing = Array.isArray(next.parts[0].instrumentChanges)
+          ? next.parts[0].instrumentChanges.filter((c: any) => c.barIndex !== barIndex)
+          : [];
+        existing.push({
+          barIndex,
+          instrumentId: def.id,
+          label: def.label,
+          rangeLabel: def.rangeLabel,
+        });
+        existing.sort((a: any, b: any) => a.barIndex - b.barIndex);
+        next.parts[0].instrumentChanges = existing;
+      }
+      return next;
+    });
+    setStatusMsg(`Inserted instrument change (${def.label}) at bar ${barIndex + 1}.`);
+  };
+
+  const setActiveStaffName = (name: string) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const staves = next.parts?.[0]?.staves;
+      if (Array.isArray(staves)) {
+        const target = staves.find((s: any) => s.index === activeStaff) ?? staves[activeStaff];
+        if (target) {
+          target.name = name;
+        }
+      }
+      return next;
+    });
+    setStatusMsg(`Set Staff ${activeStaff + 1} name to "${name || 'Untitled'}".`);
+  };
+
+  const setStaffGroupLabel = (groupName: string) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      if (next.parts?.[0]) {
+        next.parts[0].groupName = groupName;
+      }
+      return next;
+    });
+    setStatusMsg(`Set staff group name to "${groupName || 'Default Group'}".`);
+  };
+
+  const setStaffBracketStyle = (bracket: 'brace' | 'bracket' | 'line' | 'none') => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const staves = next.parts?.[0]?.staves;
+      if (Array.isArray(staves)) {
+        const target = staves.find((s: any) => s.index === activeStaff) ?? staves[activeStaff];
+        if (target) {
+          target.bracket = bracket;
+        }
+      }
+      return next;
+    });
+    setStatusMsg(`Set Staff ${activeStaff + 1} bracket to ${bracket}.`);
+  };
+
+  const applyGrandStaffSetup = () => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      if (next.parts?.[0]) {
+        next.parts[0].grandStaff = true;
+        const staves = Array.isArray(next.parts[0].staves) ? [...next.parts[0].staves] : [];
+        if (staves.length < 2) {
+          staves.length = 0;
+          staves.push({ index: 0, clef: 'treble' }, { index: 1, clef: 'bass' });
+        } else {
+          staves[0] = { ...staves[0], index: 0, clef: staves[0]?.clef || 'treble' };
+          staves[1] = { ...staves[1], index: 1, clef: staves[1]?.clef || 'bass' };
+        }
+        next.parts[0].staves = staves.map((s: any, idx: number) => ({ ...s, index: idx }));
+      }
+      return next;
+    });
+    setActiveStaff((prev) => (prev === 1 ? 1 : 0));
+    setStatusMsg('Configured Grand Staff (Treble + Bass) on Part 1.');
+  };
+
+  const setPartInstrument = (instrumentId: string) => {
+    const def = INSTRUMENT_DEFINITIONS.find((item) => item.id === instrumentId);
+    if (!def) return;
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      if (next.parts?.[0]) {
+        next.parts[0].instrument = def.id;
+        next.parts[0].instrumentRange = {
+          minMidi: def.minMidi,
+          maxMidi: def.maxMidi,
+          rangeLabel: def.rangeLabel,
+        };
+        if (def.defaultClef && Array.isArray(next.parts[0].staves)) {
+          const target =
+            next.parts[0].staves.find((s: any) => s.index === activeStaff) ??
+            next.parts[0].staves[activeStaff];
+          if (target) {
+            target.clef = def.defaultClef;
+          }
+        }
+      }
+      return next;
+    });
+    setStatusMsg(`Set instrument to ${def.label} (${def.rangeLabel}).`);
   };
 
   const setActiveStaffClef = (clef: string) => {
@@ -1427,7 +1825,7 @@ const playbackTimersRef = useRef<number[]>([]);
       const base = measures?.[0];
       if (!base) return prev;
 
-      const makeEvent = (scientific: string, staffIndex: 0 | 1, startTick: number, durationTicks: number) => {
+      const makeEvent = (scientific: string, staffIndex: number, startTick: number, durationTicks: number) => {
         const midi = Note.midi(scientific) ?? 60;
         return {
           id: createEventId(),
@@ -1567,7 +1965,7 @@ const playbackTimersRef = useRef<number[]>([]);
       const base = measures?.[0];
       if (!base) return prev;
 
-      const makeEvent = (scientific: string, staffIndex: 0 | 1, startTick: number, durationTicks: number) => {
+      const makeEvent = (scientific: string, staffIndex: number, startTick: number, durationTicks: number) => {
         const midi = Note.midi(scientific) ?? 60;
         return {
           id: createEventId(),
@@ -1601,7 +1999,7 @@ const playbackTimersRef = useRef<number[]>([]);
       const base = next.parts?.[0]?.measures?.[0];
       if (!base) return prev;
 
-      const makeEvent = (pitches: string[], staffIndex: 0 | 1) => ({
+      const makeEvent = (pitches: string[], staffIndex: number) => ({
         id: createEventId(),
         startTick: 0,
         durationTicks: 3840,
@@ -3100,6 +3498,161 @@ const handleRhythmSearch = () => {
                   style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
                 >
                   {`Clef: ${clef}`}
+                </button>
+              );
+            })}
+            <button type="button" onClick={addStaff}>
+              + Add Staff
+            </button>
+            <button type="button" onClick={removeActiveStaff}>
+              - Remove Staff
+            </button>
+            {INSTRUMENT_DEFINITIONS.map((inst) => {
+              const active = (score?.parts?.[0]?.instrument ?? 'grand-piano') === inst.id;
+              return (
+                <button
+                  key={inst.id}
+                  type="button"
+                  onClick={() => setPartInstrument(inst.id)}
+                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {`${inst.label} (${inst.rangeLabel})`}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={applyGrandStaffSetup}
+              style={
+                score?.parts?.[0]?.grandStaff && (score?.parts?.[0]?.staves?.length ?? 0) >= 2
+                  ? { fontWeight: 700, outline: '2px solid #2563eb' }
+                  : undefined
+              }
+            >
+              Grand Staff (Treble + Bass)
+            </button>
+            <input
+              type="text"
+              aria-label="Active staff name"
+              placeholder={`Staff ${activeStaff + 1} name`}
+              value={
+                score?.parts?.[0]?.staves?.find((s: any) => s.index === activeStaff)?.name ??
+                score?.parts?.[0]?.staves?.[activeStaff]?.name ??
+                ''
+              }
+              onChange={(e) => setActiveStaffName(e.target.value)}
+              style={{ width: '130px', padding: '4px 6px' }}
+            />
+            <input
+              type="text"
+              aria-label="Staff group name"
+              placeholder="Group label"
+              value={score?.parts?.[0]?.groupName ?? ''}
+              onChange={(e) => setStaffGroupLabel(e.target.value)}
+              style={{ width: '120px', padding: '4px 6px' }}
+            />
+            {(['brace', 'bracket', 'line', 'none'] as const).map((br) => {
+              const currentBracket =
+                score?.parts?.[0]?.staves?.find((s: any) => s.index === activeStaff)?.bracket ??
+                score?.parts?.[0]?.staves?.[activeStaff]?.bracket ??
+                'brace';
+              const active = currentBracket === br;
+              return (
+                <button
+                  key={`br-${br}`}
+                  type="button"
+                  onClick={() => setStaffBracketStyle(br)}
+                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {`Bracket: ${br}`}
+                </button>
+              );
+            })}
+            {TRANSPOSING_PROFILES.map((tp) => {
+              const active = (score?.parts?.[0]?.transpositionId ?? 'concert') === tp.id;
+              return (
+                <button
+                  key={`tp-${tp.id}`}
+                  type="button"
+                  onClick={() => setPartTransposition(tp.id)}
+                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {tp.label}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={() =>
+                applyInstrumentChangeAtBar(score?.parts?.[0]?.instrument ?? 'grand-piano')
+              }
+            >
+              {`Change Instrument @ Bar ${rangeStartBar + 1}`}
+            </button>
+            <button type="button" onClick={appendMeasure}>
+              + Add Measure
+            </button>
+            <button type="button" onClick={insertMeasureBeforeActive}>
+              + Insert Measure
+            </button>
+            <button type="button" onClick={deleteActiveMeasure}>
+              - Delete Measure
+            </button>
+            {TIME_SIGNATURE_PRESETS.map((ts) => {
+              const curMeasure = score?.parts?.[0]?.measures?.[rangeStartBar];
+              const isActive =
+                curMeasure?.timeSignature?.beats === ts.beats &&
+                curMeasure?.timeSignature?.beatType === ts.beatType;
+              return (
+                <button
+                  key={`ts-${ts.id}`}
+                  type="button"
+                  onClick={() => applyTimeSignaturePreset(ts.id)}
+                  style={isActive ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {`Time ${ts.label}`}
+                </button>
+              );
+            })}
+            {(['2+2', '3+1', '3+3', '2+2+2', '3+2', '2+3'] as const).map((grp) => {
+              const curGrouping = score?.parts?.[0]?.measures?.[rangeStartBar]?.beatGrouping ?? '2+2';
+              return (
+                <button
+                  key={`grp-${grp}`}
+                  type="button"
+                  onClick={() => setMeasureBeatGrouping(grp)}
+                  style={curGrouping === grp ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {`Group ${grp}`}
+                </button>
+              );
+            })}
+            <button type="button" onClick={validateMeasureRhythm}>
+              Validate Rhythm
+            </button>
+            {TUPLET_PRESETS.map((tp) => (
+              <button
+                key={`tup-${tp.id}`}
+                type="button"
+                onClick={() => applyTupletToActiveMeasure(tp.id)}
+              >
+                {`+ ${tp.label}`}
+              </button>
+            ))}
+            {PICKUP_PRESETS.map((pk) => {
+              const curMeasure = score?.parts?.[0]?.measures?.[rangeStartBar];
+              const isActive =
+                Boolean(curMeasure?.isPickup) &&
+                curMeasure?.pickupBeats === pk.beats &&
+                curMeasure?.pickupBeatType === pk.beatType;
+              return (
+                <button
+                  key={`pk-${pk.id}`}
+                  type="button"
+                  onClick={() => applyPickupMeasure(pk.id)}
+                  style={isActive ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {pk.label}
                 </button>
               );
             })}
