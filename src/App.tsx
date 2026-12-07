@@ -3023,6 +3023,13 @@ const playbackTimersRef = useRef<number[]>([]);
   const formattedTransposeLabel =
     safeTransposeSemitones > 0 ? `+${safeTransposeSemitones} st` : `${safeTransposeSemitones} st`;
 
+  const [stereoPanPct, setStereoPanPct] = useState<number>(0);
+  const [stereoWidthPct, setStereoWidthPct] = useState<number>(100);
+  const safeStereoPanPct = Math.max(-100, Math.min(100, Math.round(stereoPanPct)));
+  const safeStereoWidthPct = Math.max(0, Math.min(200, Math.round(stereoWidthPct)));
+  const safeStereoPan = safeStereoPanPct / 100;
+  const safeStereoWidth = safeStereoWidthPct / 100;
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -4045,6 +4052,56 @@ const handleRhythmSearch = () => {
                   {step.label}
                 </button>
               ))}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Stereo Pan / Width (A13):</span>
+              <label>
+                Pan {safeStereoPanPct > 0 ? `+${safeStereoPanPct}% R` : safeStereoPanPct < 0 ? `${Math.abs(safeStereoPanPct)}% L` : 'Center'}:{' '}
+                <input
+                  type="range"
+                  min={-100}
+                  max={100}
+                  value={safeStereoPanPct}
+                  onChange={(e) => setStereoPanPct(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Width {safeStereoWidthPct}% ({safeStereoWidth.toFixed(2)}x):{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={200}
+                  value={safeStereoWidthPct}
+                  onChange={(e) => setStereoWidthPct(Number(e.target.value))}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setStereoPanPct(0);
+                  setStereoWidthPct(100);
+                }}
+              >
+                Center / 100%
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStereoPanPct(0);
+                  setStereoWidthPct(150);
+                }}
+              >
+                Wide Stereo
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setStereoPanPct(0);
+                  setStereoWidthPct(0);
+                }}
+              >
+                Mono Center
+              </button>
             </div>
           </span>
         </div>
