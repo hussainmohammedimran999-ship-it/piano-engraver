@@ -3475,6 +3475,51 @@ const playbackTimersRef = useRef<number[]>([]);
 
   const sceneGlideConfigSummary = `${scaledSceneGlideMs}ms | ${sceneGlideCurve} | ${sceneGlideLoopMode} | ${safeSceneGlideSpeedMult.toFixed(2)}x`;
 
+  const [a13CueMeasures, setA13CueMeasures] = useState<number[]>([1, 5, 9]);
+  const [a13CueStatus, setA13CueStatus] = useState<string>('Ready');
+
+  const resolveCurrentMeasureNumber = (): number => {
+    const raw =
+      typeof currentMeasure === 'number' && Number.isFinite(currentMeasure)
+        ? currentMeasure
+        : typeof playheadMeasure === 'number' && Number.isFinite(playheadMeasure)
+          ? playheadMeasure
+          : 1;
+    return Math.max(1, Math.round(raw));
+  };
+
+  const applyMeasureJump = (targetMeasure: number) => {
+    const safeMeasure = Math.max(1, Math.round(targetMeasure));
+    if (typeof setCurrentMeasure === 'function') {
+      setCurrentMeasure(safeMeasure);
+    }
+    if (typeof setPlayheadMeasure === 'function') {
+      setPlayheadMeasure(safeMeasure);
+    }
+    if (typeof jumpToMeasure === 'function') {
+      jumpToMeasure(safeMeasure);
+    }
+    setA13CueStatus(`Jumped to Measure ${safeMeasure}`);
+  };
+
+  const addPlaybackCueMarker = () => {
+    const m = resolveCurrentMeasureNumber();
+    setA13CueMeasures((prev) => {
+      if (prev.includes(m)) {
+        setA13CueStatus(`Cue M${m} already set`);
+        return prev;
+      }
+      const next = [...prev, m].sort((a, b) => a - b);
+      setA13CueStatus(`Added Cue M${m}`);
+      return next;
+    });
+  };
+
+  const clearPlaybackCues = () => {
+    setA13CueMeasures([]);
+    setA13CueStatus('Cleared all cues');
+  };
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -5314,6 +5359,29 @@ const handleRhythmSearch = () => {
                 />
               </label>
               <span>Profile: {sceneGlideConfigSummary}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Playback Cue Markers (A13):</span>
+              <button type="button" onClick={addPlaybackCueMarker}>
+                + Bookmark Measure
+              </button>
+              {a13CueMeasures.map((cueM) => (
+                <button
+                  key={cueM}
+                  type="button"
+                  onClick={() => applyMeasureJump(cueM)}
+                >
+                  Cue M{cueM}
+                </button>
+              ))}
+              <button
+                type="button"
+                disabled={a13CueMeasures.length === 0}
+                onClick={clearPlaybackCues}
+              >
+                Clear Cues
+              </button>
+              <span>Status: {a13CueStatus}</span>
             </div>
           </span>
         </div>
