@@ -2968,6 +2968,27 @@ const playbackTimersRef = useRef<number[]>([]);
     });
   };
 
+  const lastTapRef = useRef<number[]>([]);
+  const applyTempoPreset = (presetBpm: number) => {
+    const bounded = Math.max(30, Math.min(260, Math.round(presetBpm)));
+    lastTapRef.current = [];
+    setTempoBpm(bounded);
+  };
+  const handleTapTempo = () => {
+    const now = typeof performance !== "undefined" ? performance.now() : Date.now();
+    const recent = [...lastTapRef.current.filter((t) => now - t <= 3000), now].slice(-5);
+    lastTapRef.current = recent;
+    if (recent.length < 2) return;
+    let totalDeltaMs = 0;
+    for (let i = 1; i < recent.length; i += 1) {
+      totalDeltaMs += recent[i] - recent[i - 1];
+    }
+    const avgMs = totalDeltaMs / (recent.length - 1);
+    if (avgMs <= 0) return;
+    const computedBpm = Math.max(30, Math.min(260, Math.round(60000 / avgMs)));
+    setTempoBpm(computedBpm);
+  };
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -3805,6 +3826,17 @@ const handleRhythmSearch = () => {
               </label>
               <button type="button" onClick={() => seekToScoreBeat(safeSeekBeatInput)}>
                 Seek Beat
+              </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Tempo Presets & Tap (A13):</span>
+              {[60, 90, 120, 144].map((preset) => (
+                <button key={preset} type="button" onClick={() => applyTempoPreset(preset)}>
+                  {preset} BPM
+                </button>
+              ))}
+              <button type="button" onClick={handleTapTempo}>
+                Tap Tempo
               </button>
             </div>
           </span>
