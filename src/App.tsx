@@ -2661,6 +2661,20 @@ const playbackTimersRef = useRef<number[]>([]);
     voiceLeadingPresets[0];
   const arrangementSummary = `${activeCombo.label} · ${activePart} · ${activeVoicePreset.label}`;
 
+  const transpositionPresets = [
+    { id: "concert", label: "Concert Pitch (C)", semitones: 0, note: "Sounding pitch matches score" },
+    { id: "bb-up2", label: "B♭ Transposing (+2 st)", semitones: 2, note: "Written a major 2nd higher than concert C" },
+    { id: "eb-up9", label: "E♭ Transposing (+9 st)", semitones: 9, note: "Written a major 6th higher than concert C" },
+    { id: "f-up7", label: "F Horn (+7 st)", semitones: 7, note: "Written a perfect 5th higher than concert C" },
+    { id: "oct-down12", label: "8vb (-12 st)", semitones: -12, note: "Sounds one octave lower than written" },
+  ] as const;
+  const [transpositionMode, setTranspositionMode] = useState<string>("concert");
+  const [orchestrationNote, setOrchestrationNote] = useState<string>("Tutti / Balanced");
+  const activeTransposition =
+    transpositionPresets.find((t) => t.id === transpositionMode) ??
+    transpositionPresets[0];
+  const orchestrationSummary = `${arrangementSummary} · ${activeTransposition.label} · ${orchestrationNote}`;
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -3296,6 +3310,26 @@ const handleRhythmSearch = () => {
                 ))}
               </select>
               <span>{activeVoicePreset.hint}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Transposition (A12.4):</span>
+              <select
+                value={transpositionMode}
+                onChange={(e) => setTranspositionMode(e.target.value)}
+              >
+                {transpositionPresets.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                placeholder="Orchestration role / balance"
+                value={orchestrationNote}
+                onChange={(e) => setOrchestrationNote(e.target.value)}
+              />
+              <span>{activeTransposition.note}</span>
             </div>
           </span>
         </div>
@@ -4376,7 +4410,7 @@ const handleRhythmSearch = () => {
           measureMarkings={measureMarkings}
           layoutConfig={layoutConfig}
           textConfig={textConfig}
-         activeEnsemblePart={activePart} ensembleParts={activeCombo.instruments} voiceLeadingMode={voiceLeadingMode}/>
+         activeEnsemblePart={activePart} ensembleParts={activeCombo.instruments} voiceLeadingMode={voiceLeadingMode} transpositionMode={transpositionMode} orchestrationNote={orchestrationNote}/>
 
       <div style={{ marginTop: '14px', background: '#f3f4f6', padding: '12px', borderRadius: '12px' }}>
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
