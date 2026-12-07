@@ -2784,7 +2784,7 @@ const playbackTimersRef = useRef<number[]>([]);
     const gain = ctx.createGain();
     osc.type = "sine";
     osc.frequency.value = beatNumber === 1 ? 880 : 587.33;
-    gain.gain.setValueAtTime(0.04, ctx.currentTime);
+    gain.gain.setValueAtTime(Math.min(0.25, 0.045 * safeMetronomeGain * (beatNum === 1 ? 1 + safeDownbeatAccentGain : 0.75)), ctx.currentTime);
     gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.08);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -2996,6 +2996,11 @@ const playbackTimersRef = useRef<number[]>([]);
     80,
     Math.round(scaledBeatMs * (1 + (safeSwingFeelPct / 100) * 0.35))
   );
+
+  const [metronomeVolumePct, setMetronomeVolumePct] = useState<number>(75);
+  const [downbeatAccentPct, setDownbeatAccentPct] = useState<number>(40);
+  const safeMetronomeGain = Math.max(0, Math.min(100, Math.round(metronomeVolumePct))) / 100;
+  const safeDownbeatAccentGain = Math.max(0, Math.min(100, Math.round(downbeatAccentPct))) / 100;
 
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
@@ -3865,6 +3870,29 @@ const handleRhythmSearch = () => {
               <button type="button" onClick={() => setSwingFeelPct(50)}>
                 Eighth Swing (50%)
               </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Metronome (A13):</span>
+              <label>
+                Volume {Math.round(safeMetronomeGain * 100)}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(safeMetronomeGain * 100)}
+                  onChange={(e) => setMetronomeVolumePct(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Downbeat Accent +{Math.round(safeDownbeatAccentGain * 100)}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={Math.round(safeDownbeatAccentGain * 100)}
+                  onChange={(e) => setDownbeatAccentPct(Number(e.target.value))}
+                />
+              </label>
             </div>
           </span>
         </div>
