@@ -21,6 +21,19 @@ export interface MeasureNumberingOptions {
   startOffset?: number;
 }
 
+export interface PageLayoutConfig {
+  pageSize: 'letter' | 'a4' | 'tabloid';
+  orientation: 'portrait' | 'landscape';
+  marginPx: number;
+  staffGapPx: number;
+  systemGapPx: number;
+  measuresPerSystem: number | 'auto';
+  breakEveryMeasures: number;
+  headerText: string;
+  showPageNumbers: boolean;
+  scalePct: number;
+}
+
 interface Props {
   score: ScoreDocument;
   width: number;
@@ -28,6 +41,7 @@ interface Props {
   highlightedEventIds?: string[];
   measureMarkings?: Record<number, MeasureMarking>;
   measureNumbering?: MeasureNumberingOptions;
+  layoutConfig?: PageLayoutConfig;
 }
 
 export const GrandStaffCanvas: React.FC<Props> = ({
@@ -37,6 +51,18 @@ export const GrandStaffCanvas: React.FC<Props> = ({
   highlightedEventIds = [],
   measureMarkings = {},
   measureNumbering = { show: true, interval: 1, startOffset: 0 },
+  layoutConfig = {
+    pageSize: 'letter',
+    orientation: 'portrait',
+    marginPx: 24,
+    staffGapPx: 110,
+    systemGapPx: 120,
+    measuresPerSystem: 'auto',
+    breakEveryMeasures: 0,
+    headerText: '',
+    showPageNumbers: true,
+    scalePct: 100,
+  },
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -51,11 +77,21 @@ export const GrandStaffCanvas: React.FC<Props> = ({
     try {
       const measures = score.parts[0]?.measures ?? [];
 
-      const canvasWidth = Math.max(320, width - 24);
-      const cols = Math.max(1, Math.floor((canvasWidth - 24) / 260));
+      const scale = Math.max(0.6, Math.min(1.5, (layoutConfig.scalePct || 100) / 100));
+      const pad = Math.max(12, Math.min(64, layoutConfig.marginPx || 24));
+      const staffGap = Math.max(80, Math.min(170, layoutConfig.staffGapPx || 110));
+      const rowStride = staffGap + Math.max(90, Math.min(220, layoutConfig.systemGapPx || 120));
+      const canvasWidth = Math.max(320, (width - pad * 2) * scale);
+      const effectiveCols =
+        typeof layoutConfig.measuresPerSystem === 'number' && layoutConfig.measuresPerSystem > 0
+          ? layoutConfig.measuresPerSystem
+          : layoutConfig.breakEveryMeasures > 0
+            ? layoutConfig.breakEveryMeasures
+            : Math.max(1, Math.floor((canvasWidth - 24) / 260));
+      const cols = Math.max(1, effectiveCols);
       const rows = Math.max(1, Math.ceil(Math.max(1, measures.length) / cols));
 
-      const canvasHeight = Math.max(270, rows * 230 + 40);
+      const canvasHeight = Math.max(270, rows * rowStride + 48);
       const measureWidth = (canvasWidth - 40) / cols;
       const staveWidth = measureWidth - 12;
 
@@ -78,7 +114,7 @@ export const GrandStaffCanvas: React.FC<Props> = ({
         const row = Math.floor(index / cols);
 
         const staveX = 20 + col * measureWidth;
-        const staveY = 30 + row * 230;
+        const staveY = 30 + row * rowStride;
         const marking = measureMarkings[index] ?? {};
 
         const trebleStave = new Stave(staveX, staveY, staveWidth);
@@ -100,7 +136,7 @@ export const GrandStaffCanvas: React.FC<Props> = ({
         }
         trebleStave.setContext(context).draw();
 
-        const bassStave = new Stave(staveX, staveY + 110, staveWidth);
+        const bassStave = new Stave(staveX, staveY + staffGap, staveWidth);
         bassStave
           .addClef('bass')
           .addTimeSignature(
@@ -224,7 +260,7 @@ export const GrandStaffCanvas: React.FC<Props> = ({
             );
 
             number.setAttribute('x', String(20 + col * measureWidth + 5));
-            number.setAttribute('y', String(30 + row * 230 + 16));
+            number.setAttribute('y', String(30 + row * rowStride + 16));
             number.setAttribute('font-size', '11');
             number.setAttribute('fill', '#64748b');
             number.textContent = String(displayNum);
@@ -238,7 +274,7 @@ export const GrandStaffCanvas: React.FC<Props> = ({
               'text'
             );
             bracket.setAttribute('x', String(20 + col * measureWidth + 32));
-            bracket.setAttribute('y', String(30 + row * 230 + 16));
+            bracket.setAttribute('y', String(30 + row * rowStride + 16));
             bracket.setAttribute('font-size', '11');
             bracket.setAttribute('font-weight', '700');
             bracket.setAttribute('fill', '#1e293b');
@@ -283,11 +319,39 @@ export const GrandStaffCanvas: React.FC<Props> = ({
         err instanceof Error ? err.message : String(err)
       );
     }
-  }, [score, width, showNoteLabels, highlightedEventIds, measureMarkings, measureNumbering]);
+  }, [score, width, showNoteLabels, highlightedEventIds, measureMarkings, measureNumbering, layoutConfig]);
 
   return (
     <div className="score-stage">
-      <div className="score-paper">
+      <div
+        className="score-paper"
+        style={{
+          padding: `${pad}px`,
+          maxWidth:
+            layoutConfig.orientation === 'landscape'
+              ? layoutConfig.pageSize === 'a4'
+                ? '1122px'
+                : '1056px'
+              : layoutConfig.pageSize === 'a4'
+                ? '794px'
+                : '816px',
+          margin: '0 auto',
+        }}
+      >
+      {(layoutConfig.headerText || layoutConfig.showPageNumbers) && (
+        <div
+          style={{
+            display: 'flex',
+            justifyContent: 'space-between',
+            fontSize: '11px',
+            color: '#475569',
+            marginBottom: '6px',
+          }}
+        >
+          <span>{layoutConfig.headerText}</span>
+          {layoutConfig.showPageNumbers && <span>Page 1</span>}
+        </div>
+      )}
       {renderError && (
         <div
           style={{

@@ -2,7 +2,7 @@ import * as Tone from 'tone';
 import React, { useState, useEffect, useRef } from 'react';
 import { Note, Chord } from 'tonal';
 import type { ScoreDocument, ScoreEvent } from './types/score';
-import { GrandStaffCanvas } from './components/GrandStaffCanvas';
+import { GrandStaffCanvas, type PageLayoutConfig } from './components/GrandStaffCanvas';
 import { audioEngine } from './engine/audioEngine';
 import { searchMotif, searchRhythm } from './engine/motifSearch';
 import { DevelopmentCenter } from './components/development/DevelopmentCenter';
@@ -302,6 +302,30 @@ const [activeStaff, setActiveStaff] = useState<number>(0);
   const [chordStackMode, setChordStackMode] = useState<boolean>(false);
   const [selectedAccidental, setSelectedAccidental] = useState<'' | '#' | 'b'>('');
   const [showNoteLabels, setShowNoteLabels] = useState<boolean>(true);
+  const [layoutConfig, setLayoutConfig] = useState<PageLayoutConfig>({
+    pageSize: 'letter',
+    orientation: 'portrait',
+    marginPx: 24,
+    staffGapPx: 110,
+    systemGapPx: 120,
+    measuresPerSystem: 'auto',
+    breakEveryMeasures: 0,
+    headerText: '',
+    showPageNumbers: true,
+    scalePct: 100,
+  });
+  const optimizeLayout = () => {
+    setLayoutConfig((prev) => ({
+      ...prev,
+      marginPx: 20,
+      staffGapPx: 112,
+      systemGapPx: 116,
+      measuresPerSystem: 'auto',
+      breakEveryMeasures: 4,
+      scalePct: 100,
+    }));
+    setStatusMsg('Applied A9 layout optimisation (4-bar systems, balanced staff & system spacing).');
+  };
   const [isPlaying, setIsPlaying] = useState<boolean>(false);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
   const [containerWidth, setContainerWidth] = useState<number>(window.innerWidth);
@@ -3886,6 +3910,101 @@ const handleRhythmSearch = () => {
             />
           </div>
         </div>
+      <div className="no-print" style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap', alignItems: 'center', padding: '8px 10px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '12px' }}>
+        <strong>A9 Page & Formatting:</strong>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          Size
+          <select
+            value={layoutConfig.pageSize}
+            onChange={(e) => setLayoutConfig((p) => ({ ...p, pageSize: e.target.value as PageLayoutConfig['pageSize'] }))}
+          >
+            <option value="letter">Letter</option>
+            <option value="a4">A4</option>
+            <option value="tabloid">Tabloid</option>
+          </select>
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          Orient
+          <select
+            value={layoutConfig.orientation}
+            onChange={(e) => setLayoutConfig((p) => ({ ...p, orientation: e.target.value as PageLayoutConfig['orientation'] }))}
+          >
+            <option value="portrait">Portrait</option>
+            <option value="landscape">Landscape</option>
+          </select>
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          Margin
+          <input
+            type="number"
+            min={12}
+            max={64}
+            value={layoutConfig.marginPx}
+            onChange={(e) => setLayoutConfig((p) => ({ ...p, marginPx: Number(e.target.value) || 24 }))}
+            style={{ width: '52px' }}
+          />
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          Staff Gap
+          <input
+            type="number"
+            min={80}
+            max={170}
+            value={layoutConfig.staffGapPx}
+            onChange={(e) => setLayoutConfig((p) => ({ ...p, staffGapPx: Number(e.target.value) || 110 }))}
+            style={{ width: '56px' }}
+          />
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          System Gap
+          <input
+            type="number"
+            min={90}
+            max={220}
+            value={layoutConfig.systemGapPx}
+            onChange={(e) => setLayoutConfig((p) => ({ ...p, systemGapPx: Number(e.target.value) || 120 }))}
+            style={{ width: '56px' }}
+          />
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          Break/Bars
+          <input
+            type="number"
+            min={0}
+            max={12}
+            value={layoutConfig.breakEveryMeasures}
+            onChange={(e) => setLayoutConfig((p) => ({ ...p, breakEveryMeasures: Math.max(0, Number(e.target.value) || 0), measuresPerSystem: 'auto' }))}
+            style={{ width: '48px' }}
+          />
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          Scale %
+          <input
+            type="number"
+            min={60}
+            max={150}
+            value={layoutConfig.scalePct}
+            onChange={(e) => setLayoutConfig((p) => ({ ...p, scalePct: Number(e.target.value) || 100 }))}
+            style={{ width: '54px' }}
+          />
+        </label>
+        <input
+          type="text"
+          placeholder="Running header..."
+          value={layoutConfig.headerText}
+          onChange={(e) => setLayoutConfig((p) => ({ ...p, headerText: e.target.value }))}
+          style={{ width: '130px', padding: '2px 6px' }}
+        />
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          <input
+            type="checkbox"
+            checked={layoutConfig.showPageNumbers}
+            onChange={(e) => setLayoutConfig((p) => ({ ...p, showPageNumbers: e.target.checked }))}
+          />
+          Page #
+        </label>
+        <button type="button" onClick={optimizeLayout}>Optimise Layout</button>
+      </div>
         <GrandStaffCanvas
           score={score}
           width={containerWidth}
@@ -3895,6 +4014,7 @@ const handleRhythmSearch = () => {
             ...rhythmMatches.flatMap((match) => match.eventIds),
           ]}
           measureMarkings={measureMarkings}
+          layoutConfig={layoutConfig}
         />
 
       <div style={{ marginTop: '14px', background: '#f3f4f6', padding: '12px', borderRadius: '12px' }}>
