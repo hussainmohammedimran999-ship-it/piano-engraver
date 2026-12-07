@@ -3254,6 +3254,16 @@ const playbackTimersRef = useRef<number[]>([]);
     return Math.max(0, Math.min(1, base + grooveOffset));
   };
 
+  const A13_GLIDE_STEP_PRESETS = [0, 1, 5, 10, 25, 50] as const;
+  const [sceneGlideStepPct, setSceneGlideStepPct] = useState<number>(0);
+  const safeSceneGlideStepPct = Math.max(0, Math.min(50, Math.round(sceneGlideStepPct)));
+
+  const quantizeSceneGlidePct = (rawPct: number, stepPct: number): number => {
+    const clamped = Math.max(0, Math.min(100, Math.round(rawPct)));
+    if (stepPct <= 0) return clamped;
+    return Math.max(0, Math.min(100, Math.round(clamped / stepPct) * stepPct));
+  };
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -3282,7 +3292,11 @@ const playbackTimersRef = useRef<number[]>([]);
       const progress = Math.min(1, elapsed / durationMs);
       const easedProgress = applySceneGlideCurve(progress, sceneGlideCurve);
       const groovedProgress = applySceneGlideGroove(easedProgress, elapsed, safeSceneGlideSwing);
-      const nextPct = Math.round(cycleStartPct + (cycleTargetPct - cycleStartPct) * groovedProgress);
+      const rawNextPct = Math.round(cycleStartPct + (cycleTargetPct - cycleStartPct) * groovedProgress);
+      const nextPct =
+        progress >= 1
+          ? cycleTargetPct
+          : quantizeSceneGlidePct(rawNextPct, safeSceneGlideStepPct);
       setSceneMorphPct(nextPct);
       applyMorphedScenes(sceneMorphSource, sceneMorphTarget, nextPct / 100);
       if (progress >= 1) {
@@ -4862,6 +4876,32 @@ const handleRhythmSearch = () => {
                   onClick={() => setSceneGlideSwingPct(pct)}
                 >
                   {pct === 0 ? 'Straight (0%)' : `${pct}%`}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Scene Glide Step Quantize (A13):</span>
+              <label>
+                Resolution:{' '}
+                <select
+                  value={safeSceneGlideStepPct}
+                  onChange={(e) => setSceneGlideStepPct(Number(e.target.value))}
+                >
+                  {A13_GLIDE_STEP_PRESETS.map((step) => (
+                    <option key={step} value={step}>
+                      {step === 0 ? 'Continuous (0%)' : `${step}% Steps`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {A13_GLIDE_STEP_PRESETS.map((step) => (
+                <button
+                  key={step}
+                  type="button"
+                  aria-pressed={safeSceneGlideStepPct === step}
+                  onClick={() => setSceneGlideStepPct(step)}
+                >
+                  {step === 0 ? 'Free' : `${step}%`}
                 </button>
               ))}
             </div>
