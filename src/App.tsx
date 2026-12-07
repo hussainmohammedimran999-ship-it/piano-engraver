@@ -2251,13 +2251,23 @@ const playbackTimersRef = useRef<number[]>([]);
 
   const [printPreviewMode, setPrintPreviewMode] = useState<boolean>(false);
 
-  const handleInsertChordPreset = (kind: "maj" | "min" | "dom7") => {
+  const handleInsertChordPreset = (kind: "maj" | "min" | "dom7" | "maj7" | "m7" | "dim7" | "sus4" | "add9") => {
     const semiMap: Record<string, number> = {
       C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5,
       "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11,
     };
     const rootMidi = 60 + (semiMap[rootNote] ?? 0);
-    const intervals = kind === "maj" ? [0, 4, 7] : kind === "min" ? [0, 3, 7] : [0, 4, 7, 10];
+    const intervalMap: Record<"maj" | "min" | "dom7" | "maj7" | "m7" | "dim7" | "sus4" | "add9", number[]> = {
+      maj: [0, 4, 7],
+      min: [0, 3, 7],
+      dom7: [0, 4, 7, 10],
+      maj7: [0, 4, 7, 11],
+      m7: [0, 3, 7, 10],
+      dim7: [0, 3, 6, 9],
+      sus4: [0, 5, 7],
+      add9: [0, 4, 7, 14],
+    };
+    const intervals = intervalMap[kind] ?? [0, 4, 7];
 
     setScore((prev: any) => {
       const next = structuredClone(prev);
@@ -2561,6 +2571,44 @@ const playbackTimersRef = useRef<number[]>([]);
     .flatMap((e) => e.notes)
     .sort((a, b) => a.midi - b.midi)
     .map((n) => n.scientific);
+
+  const getRomanNumeral = (pitches: string[], keySig: string): string => {
+    if (!pitches.length) return '';
+    const detected = Chord.detect(pitches);
+    const symbol = detected[0] || pitches[0] || '';
+    const rootPc = Note.pitchClass(symbol.replace(/[^A-G#b].*$/, '') || pitches[0] || '');
+    const keyPc = Note.pitchClass((keySig || 'C').replace(/m$/, '').trim() || 'C');
+    const rootMidi = Note.midi(`${rootPc}4`);
+    const keyMidi = Note.midi(`${keyPc}4`);
+    if (rootMidi === null || keyMidi === null) return '';
+    const semitones = (((rootMidi - keyMidi) % 12) + 12) % 12;
+    const degreeMap: Record<number, string> = {
+      0: 'I',
+      1: 'bII',
+      2: 'II',
+      3: 'bIII',
+      4: 'III',
+      5: 'IV',
+      6: '#IV / bV',
+      7: 'V',
+      8: 'bVI',
+      9: 'VI',
+      10: 'bVII',
+      11: 'VII',
+    };
+    let numeral = degreeMap[semitones] ?? 'I';
+    const lower = symbol.toLowerCase();
+    const isMinor = lower.includes('m') && !lower.includes('maj') && !lower.includes('aug');
+    const isDim = lower.includes('dim') || lower.includes('b5');
+    if (isMinor || isDim) {
+      numeral = numeral.toLowerCase();
+    }
+    if (isDim) numeral = `${numeral}°`;
+    if (lower.includes('aug') || lower.includes('+')) numeral = `${numeral}+`;
+    if (lower.includes('maj7')) numeral = `${numeral}maj7`;
+    else if (lower.includes('7')) numeral = `${numeral}7`;
+    return numeral;
+  };
 
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
@@ -3149,7 +3197,7 @@ const handleRhythmSearch = () => {
 <div className="editor-heading">
         <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Piano Engraver v0.1</h2>
           <span style={{ fontSize: '0.85rem', color: '#4b5563' }}>
-            Beat 1 Harmony: <strong>{formatChordWithInversion(beatOneNotes) || (beatOneNotes.length ? beatOneNotes.join(', ') : 'Empty')}</strong>
+            Beat 1 Harmony: <strong>{formatChordWithInversion(beatOneNotes) || (beatOneNotes.length ? beatOneNotes.join(', ') : 'Empty')}</strong>{beatOneNotes.length >= 2 && (<span style={{ marginLeft: '8px', color: '#475569' }}>Roman: <strong>{getRomanNumeral(beatOneNotes, keySignature)}</strong></span>)}
           </span>
         </div>
 
@@ -3730,6 +3778,11 @@ const handleRhythmSearch = () => {
             <button onClick={() => handleInsertChordPreset('maj')}>＋ Major</button>
             <button onClick={() => handleInsertChordPreset('min')}>＋ Minor</button>
             <button onClick={() => handleInsertChordPreset('dom7')}>＋ Dominant 7</button>
+            <button onClick={() => handleInsertChordPreset('maj7')}>＋ Maj7</button>
+            <button onClick={() => handleInsertChordPreset('m7')}>＋ m7</button>
+            <button onClick={() => handleInsertChordPreset('dim7')}>＋ dim7</button>
+            <button onClick={() => handleInsertChordPreset('sus4')}>＋ sus4</button>
+            <button onClick={() => handleInsertChordPreset('add9')}>＋ add9</button>
             <label>Root note
               <select value={rootNote} onChange={e => setRootNote(e.target.value)}>
                 {['C', 'D', 'E', 'F', 'G', 'A', 'B', 'Bb', 'Eb', 'F#'].map(n => <option key={n} value={n}>{n}</option>)}
