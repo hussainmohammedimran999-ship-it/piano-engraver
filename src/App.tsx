@@ -3051,6 +3051,12 @@ const playbackTimersRef = useRef<number[]>([]);
   const safeCompressorAmount = safeCompressorAmountPct / 100;
   const safeLimiterCeiling = safeLimiterCeilingPct / 100;
 
+  const [masterGainPct, setMasterGainPct] = useState<number>(100);
+  const [masterMute, setMasterMute] = useState<boolean>(false);
+  const safeMasterGainPct = Math.max(0, Math.min(150, Math.round(masterGainPct)));
+  const effectiveMasterGainPct = masterMute ? 0 : safeMasterGainPct;
+  const safeMasterGain = effectiveMasterGainPct / 100;
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -4272,6 +4278,47 @@ const handleRhythmSearch = () => {
                 }}
               >
                 Brickwall Limiter
+              </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Master Gain / Output Level (A13):</span>
+              <label>
+                Output {effectiveMasterGainPct}% ({safeMasterGain.toFixed(2)}x):{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={150}
+                  value={safeMasterGainPct}
+                  onChange={(e) => {
+                    setMasterMute(false);
+                    setMasterGainPct(Number(e.target.value));
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => setMasterMute((prev) => !prev)}
+                aria-pressed={masterMute}
+              >
+                {masterMute ? 'Unmute Master' : 'Mute Master'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMasterMute(false);
+                  setMasterGainPct(100);
+                }}
+              >
+                Unity 100%
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMasterMute(false);
+                  setMasterGainPct(125);
+                }}
+              >
+                Boost 125%
               </button>
             </div>
           </span>
