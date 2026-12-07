@@ -6332,6 +6332,16 @@ const handleRhythmSearch = () => {
               style={{ width: '44px', padding: '2px 4px', borderRadius: '4px', border: '1px solid #94a3b8', fontSize: '11px' }}
             />
           </label>
+          <button
+            type="button"
+            onClick={() => {
+              setActiveMeasure(0);
+              setRangeStartBar(0);
+            }}
+            style={{ padding: '2px 7px', borderRadius: '4px', border: '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '11px' }}
+          >
+            Bar 1
+          </button>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 700, color: '#334155' }}>
             Range
             <input
