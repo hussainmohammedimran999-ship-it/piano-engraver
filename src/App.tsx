@@ -2621,6 +2621,46 @@ const playbackTimersRef = useRef<number[]>([]);
   const activeCombo =
     instrumentCombinations.find((c) => c.id === selectedComboId) ?? instrumentCombinations[0];
 
+  const [activePartByCombo, setActivePartByCombo] = useState<Record<string, string>>({});
+  const [partNotesByCombo, setPartNotesByCombo] = useState<
+    Record<string, Record<string, Record<number, string>>>
+  >({});
+  const activePart =
+    activePartByCombo[selectedComboId] ?? activeCombo.instruments[0] ?? "Piano";
+  const currentPartNotes =
+    (partNotesByCombo[selectedComboId] && partNotesByCombo[selectedComboId][activePart]) ?? {};
+  const handleSelectEnsemblePart = (partName: string) => {
+    setActivePartByCombo((prev) => ({ ...prev, [selectedComboId]: partName }));
+  };
+  const handlePartMeasureNoteChange = (measureIndex: number, value: string) => {
+    setPartNotesByCombo((prev) => {
+      const comboMap = prev[selectedComboId] ?? {};
+      const existingPartMap = comboMap[activePart] ?? {};
+      return {
+        ...prev,
+        [selectedComboId]: {
+          ...comboMap,
+          [activePart]: {
+            ...existingPartMap,
+            [measureIndex]: value,
+          },
+        },
+      };
+    });
+  };
+
+  const voiceLeadingPresets = [
+    { id: "smooth", label: "Smooth Stepwise", hint: "Minimize common-tone leaps across parts" },
+    { id: "close", label: "Close Voicing", hint: "Keep upper voices within an octave" },
+    { id: "open", label: "Open Arrangement", hint: "Spread voices across registers for clarity" },
+    { id: "contrary", label: "Contrary Motion", hint: "Move outer voices in opposite directions" },
+  ] as const;
+  const [voiceLeadingMode, setVoiceLeadingMode] = useState<string>("smooth");
+  const activeVoicePreset =
+    voiceLeadingPresets.find((preset) => preset.id === voiceLeadingMode) ??
+    voiceLeadingPresets[0];
+  const arrangementSummary = `${activeCombo.label} · ${activePart} · ${activeVoicePreset.label}`;
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -3222,6 +3262,40 @@ const handleRhythmSearch = () => {
                 ))}
               </select>
               <span>{activeCombo.instruments.join(' · ')}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Active Part (A12.2):</span>
+              <select
+                value={activePart}
+                onChange={(e) => handleSelectEnsemblePart(e.target.value)}
+              >
+                {activeCombo.instruments.map((inst) => (
+                  <option key={inst} value={inst}>
+                    {inst}
+                  </option>
+                ))}
+              </select>
+              <input
+                type="text"
+                placeholder={`Part cue (${activePart} M1)`}
+                value={currentPartNotes[1] ?? ''}
+                onChange={(e) => handlePartMeasureNoteChange(1, e.target.value)}
+              />
+              <span>Parts: {activeCombo.instruments.length}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Voice Leading (A12.3):</span>
+              <select
+                value={voiceLeadingMode}
+                onChange={(e) => setVoiceLeadingMode(e.target.value)}
+              >
+                {voiceLeadingPresets.map((preset) => (
+                  <option key={preset.id} value={preset.id}>
+                    {preset.label}
+                  </option>
+                ))}
+              </select>
+              <span>{activeVoicePreset.hint}</span>
             </div>
           </span>
         </div>
@@ -4302,7 +4376,7 @@ const handleRhythmSearch = () => {
           measureMarkings={measureMarkings}
           layoutConfig={layoutConfig}
           textConfig={textConfig}
-        />
+         activeEnsemblePart={activePart} ensembleParts={activeCombo.instruments} voiceLeadingMode={voiceLeadingMode}/>
 
       <div style={{ marginTop: '14px', background: '#f3f4f6', padding: '12px', borderRadius: '12px' }}>
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>

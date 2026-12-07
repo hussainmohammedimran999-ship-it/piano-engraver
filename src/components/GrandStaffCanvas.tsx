@@ -113,6 +113,11 @@ export const GrandStaffCanvas: React.FC<Props> = ({
   },
 
   chordsByMeasure = {},
+
+  activeEnsemblePart = "",
+  ensembleParts = [],
+
+  voiceLeadingMode = "smooth",
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
