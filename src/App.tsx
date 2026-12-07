@@ -3204,6 +3204,50 @@ const playbackTimersRef = useRef<number[]>([]);
     });
   };
 
+  const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
+  const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
+  const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
+  const sceneGlideTimerRef = useRef<number | null>(null);
+
+  const stopSceneGlide = () => {
+    if (sceneGlideTimerRef.current !== null) {
+      window.clearInterval(sceneGlideTimerRef.current);
+      sceneGlideTimerRef.current = null;
+    }
+    setIsSceneGliding(false);
+  };
+
+  const startSceneGlide = (targetPct = 100) => {
+    const snapA = a13SceneSlots[sceneMorphSource];
+    const snapB = a13SceneSlots[sceneMorphTarget];
+    if (!snapA || !snapB) return;
+    stopSceneGlide();
+    const startPct = safeSceneMorphPct;
+    const clampedTarget = Math.max(0, Math.min(100, Math.round(targetPct)));
+    const startedAt = Date.now();
+    const durationMs = safeSceneGlideMs;
+    setIsSceneGliding(true);
+    sceneGlideTimerRef.current = window.setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      const progress = Math.min(1, elapsed / durationMs);
+      const nextPct = Math.round(startPct + (clampedTarget - startPct) * progress);
+      setSceneMorphPct(nextPct);
+      applyMorphedScenes(sceneMorphSource, sceneMorphTarget, nextPct / 100);
+      if (progress >= 1) {
+        stopSceneGlide();
+      }
+    }, 50);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (sceneGlideTimerRef.current !== null) {
+        window.clearInterval(sceneGlideTimerRef.current);
+        sceneGlideTimerRef.current = null;
+      }
+    };
+  }, []);
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -4605,6 +4649,41 @@ const handleRhythmSearch = () => {
                 }}
               >
                 50/50 Blend
+              </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Scene Glide / Auto-Morph (A13):</span>
+              <label>
+                Glide {safeSceneGlideMs} ms ({(safeSceneGlideMs / 1000).toFixed(2)}s):{' '}
+                <input
+                  type="range"
+                  min={250}
+                  max={5000}
+                  step={50}
+                  value={safeSceneGlideMs}
+                  onChange={(e) => setSceneGlideMs(Number(e.target.value))}
+                />
+              </label>
+              <button
+                type="button"
+                disabled={isSceneGliding || !a13SceneSlots[sceneMorphSource] || !a13SceneSlots[sceneMorphTarget]}
+                onClick={() => startSceneGlide(100)}
+              >
+                {isSceneGliding ? 'Gliding...' : 'Glide to Target'}
+              </button>
+              <button
+                type="button"
+                disabled={isSceneGliding || !a13SceneSlots[sceneMorphSource] || !a13SceneSlots[sceneMorphTarget]}
+                onClick={() => startSceneGlide(0)}
+              >
+                Glide to Source
+              </button>
+              <button
+                type="button"
+                disabled={!isSceneGliding}
+                onClick={stopSceneGlide}
+              >
+                Stop Glide
               </button>
             </div>
           </span>
