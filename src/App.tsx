@@ -2919,6 +2919,55 @@ const playbackTimersRef = useRef<number[]>([]);
   const safeTrebleGain = Math.max(0, Math.min(100, trebleAuditionPct)) / 100;
   const safeBassGain = Math.max(0, Math.min(100, bassAuditionPct)) / 100;
 
+  const [jumpMeasureInput, setJumpMeasureInput] = useState<number>(1);
+  const jumpToScoreMeasure = (targetMeasure: number) => {
+    const bounded = Math.max(1, Math.min(safeEndMeasure, Math.floor(targetMeasure) || 1));
+    setJumpMeasureInput(bounded);
+    setPlaybackMeasure(bounded);
+    setPlaybackBeat(1);
+    setCountInBeatsRemaining(0);
+    triggerWebAudioPulse(1);
+  };
+
+  const [seekBeatInput, setSeekBeatInput] = useState<number>(1);
+  const safeSeekBeatInput = Math.max(1, Math.min(effectiveBeatsPerMeasure, Math.floor(seekBeatInput) || 1));
+  const seekToScoreBeat = (targetBeat: number) => {
+    const boundedBeat = Math.max(1, Math.min(effectiveBeatsPerMeasure, Math.floor(targetBeat) || 1));
+    setSeekBeatInput(boundedBeat);
+    setPlaybackBeat(boundedBeat);
+    setCountInBeatsRemaining(0);
+    triggerWebAudioPulse(boundedBeat);
+    triggerChordPreviewAudition(playbackMeasure, boundedBeat);
+  };
+  const stepBackPlaybackWithPulse = () => {
+    setCountInBeatsRemaining(0);
+    setPlaybackBeat((prevBeat) => {
+      if (prevBeat > 1) {
+        const prevBeatNum = prevBeat - 1;
+        setSeekBeatInput(prevBeatNum);
+        triggerWebAudioPulse(prevBeatNum);
+        triggerChordPreviewAudition(playbackMeasure, prevBeatNum);
+        return prevBeatNum;
+      }
+      const wrappedBeat = effectiveBeatsPerMeasure;
+      setSeekBeatInput(wrappedBeat);
+      setPlaybackMeasure((prevMeasure) => {
+        if (prevMeasure > 1) {
+          const targetMeasure = prevMeasure - 1;
+          setJumpMeasureInput(targetMeasure);
+          triggerChordPreviewAudition(targetMeasure, wrappedBeat);
+          return targetMeasure;
+        }
+        const targetMeasure = loopPlayback ? safeEndMeasure : 1;
+        setJumpMeasureInput(targetMeasure);
+        triggerChordPreviewAudition(targetMeasure, wrappedBeat);
+        return targetMeasure;
+      });
+      triggerWebAudioPulse(wrappedBeat);
+      return wrappedBeat;
+    });
+  };
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -3717,6 +3766,46 @@ const handleRhythmSearch = () => {
                   onChange={(e) => setBassAuditionPct(Number(e.target.value))}
                 />
               </label>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Position (A13):</span>
+              <label>
+                Jump to Measure:{' '}
+                <input
+                  type="number"
+                  min={1}
+                  max={safeEndMeasure}
+                  value={jumpMeasureInput}
+                  onChange={(e) => setJumpMeasureInput(Number(e.target.value) || 1)}
+                  style={{ width: '64px' }}
+                />
+              </label>
+              <button type="button" onClick={() => jumpToScoreMeasure(jumpMeasureInput)}>
+                Go
+              </button>
+              <button type="button" onClick={resetScorePlayback}>
+                Reset to M1:B1
+              </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Beat Seek (A13):</span>
+              <button type="button" onClick={stepBackPlaybackWithPulse}>
+                Step Back Beat
+              </button>
+              <label>
+                Beat:{' '}
+                <input
+                  type="number"
+                  min={1}
+                  max={effectiveBeatsPerMeasure}
+                  value={safeSeekBeatInput}
+                  onChange={(e) => setSeekBeatInput(Number(e.target.value) || 1)}
+                  style={{ width: '56px' }}
+                />
+              </label>
+              <button type="button" onClick={() => seekToScoreBeat(safeSeekBeatInput)}>
+                Seek Beat
+              </button>
             </div>
           </span>
         </div>
