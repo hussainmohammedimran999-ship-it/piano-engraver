@@ -3030,6 +3030,13 @@ const playbackTimersRef = useRef<number[]>([]);
   const safeStereoPan = safeStereoPanPct / 100;
   const safeStereoWidth = safeStereoWidthPct / 100;
 
+  const [reverbMixPct, setReverbMixPct] = useState<number>(20);
+  const [roomSizePct, setRoomSizePct] = useState<number>(45);
+  const safeReverbMixPct = Math.max(0, Math.min(100, Math.round(reverbMixPct)));
+  const safeRoomSizePct = Math.max(10, Math.min(100, Math.round(roomSizePct)));
+  const safeReverbMix = safeReverbMixPct / 100;
+  const safeRoomSize = safeRoomSizePct / 100;
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -4101,6 +4108,56 @@ const handleRhythmSearch = () => {
                 }}
               >
                 Mono Center
+              </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Reverb / Room Ambience (A13):</span>
+              <label>
+                Wet Mix {safeReverbMixPct}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={safeReverbMixPct}
+                  onChange={(e) => setReverbMixPct(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Room Size {safeRoomSizePct}% ({safeRoomSize.toFixed(2)}x):{' '}
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  value={safeRoomSizePct}
+                  onChange={(e) => setRoomSizePct(Number(e.target.value))}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setReverbMixPct(0);
+                  setRoomSizePct(15);
+                }}
+              >
+                Dry Studio
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setReverbMixPct(25);
+                  setRoomSizePct(45);
+                }}
+              >
+                Warm Room
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setReverbMixPct(55);
+                  setRoomSizePct(85);
+                }}
+              >
+                Concert Hall
               </button>
             </div>
           </span>
