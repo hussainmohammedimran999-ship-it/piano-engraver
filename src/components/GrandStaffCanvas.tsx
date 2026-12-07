@@ -128,6 +128,9 @@ export const GrandStaffCanvas: React.FC<Props> = ({
   tempoBpm = 120,
   playbackMeasure = 1,
   playbackBeat = 1,
+
+  msPerBeat = 500,
+  audioPulseEnabled = false,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [renderError, setRenderError] = useState<string | null>(null);

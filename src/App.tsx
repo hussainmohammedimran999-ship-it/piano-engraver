@@ -2758,6 +2758,50 @@ const playbackTimersRef = useRef<number[]>([]);
     setPlaybackBeat(1);
   };
 
+  const [audioPulseEnabled, setAudioPulseEnabled] = useState<boolean>(false);
+  const [activeBeatUnit, setActiveBeatUnit] = useState<number>(4);
+  const audioCtxRef = useRef<AudioContext | null>(null);
+  const effectiveBeatsPerMeasure = Math.max(1, Math.min(12, beatsPerMeasure || 4));
+  const safeBeatUnit = [1, 2, 4, 8, 16].includes(activeBeatUnit) ? activeBeatUnit : 4;
+  const scaledBeatMs = Math.max(
+    40,
+    Math.round((60000 / safeTempoBpm) * (4 / safeBeatUnit))
+  );
+  const triggerWebAudioPulse = (beatNumber: number) => {
+    if (!audioPulseEnabled || typeof window === "undefined") return;
+    const AudioContextCtor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextCtor) return;
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new AudioContextCtor();
+    }
+    const ctx = audioCtxRef.current;
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.value = beatNumber === 1 ? 880 : 587.33;
+    gain.gain.setValueAtTime(0.04, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.08);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(ctx.currentTime);
+    osc.stop(ctx.currentTime + 0.085);
+  };
+  const stepPlaybackWithPulse = () => {
+    setPlaybackBeat((prevBeat) => {
+      const nextBeat = prevBeat < effectiveBeatsPerMeasure ? prevBeat + 1 : 1;
+      if (nextBeat === 1) {
+        setPlaybackMeasure((prevMeasure) => prevMeasure + 1);
+      }
+      triggerWebAudioPulse(nextBeat);
+      return nextBeat;
+    });
+  };
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -3452,6 +3496,34 @@ const handleRhythmSearch = () => {
               </label>
               <span>
                 M{playbackMeasure} · Beat {playbackBeat}/{beatsPerMeasure} ({msPerBeat} ms/beat)
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Timing & Audio (A13):</span>
+              <label>
+                Beat Unit:{' '}
+                <select
+                  value={safeBeatUnit}
+                  onChange={(e) => setActiveBeatUnit(Number(e.target.value) || 4)}
+                >
+                  <option value={2}>Half (2)</option>
+                  <option value={4}>Quarter (4)</option>
+                  <option value={8}>Eighth (8)</option>
+                </select>
+              </label>
+              <button type="button" onClick={stepPlaybackWithPulse}>
+                Pulse Step
+              </button>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={audioPulseEnabled}
+                  onChange={(e) => setAudioPulseEnabled(e.target.checked)}
+                />{' '}
+                Web Audio Pulse
+              </label>
+              <span>
+                {effectiveBeatsPerMeasure}/{safeBeatUnit} · {scaledBeatMs} ms/beat
               </span>
             </div>
           </span>
@@ -4533,7 +4605,7 @@ const handleRhythmSearch = () => {
           measureMarkings={measureMarkings}
           layoutConfig={layoutConfig}
           textConfig={textConfig}
-         activeEnsemblePart={activePart} ensembleParts={activeCombo.instruments} voiceLeadingMode={voiceLeadingMode} transpositionMode={transpositionMode} orchestrationNote={orchestrationNote} compositionTemplate={compositionTemplate} isPlaying={isPlaying} tempoBpm={safeTempoBpm} playbackMeasure={playbackMeasure} playbackBeat={playbackBeat}/>
+         activeEnsemblePart={activePart} ensembleParts={activeCombo.instruments} voiceLeadingMode={voiceLeadingMode} transpositionMode={transpositionMode} orchestrationNote={orchestrationNote} compositionTemplate={compositionTemplate} isPlaying={isPlaying} tempoBpm={safeTempoBpm} playbackMeasure={playbackMeasure} playbackBeat={playbackBeat} msPerBeat={scaledBeatMs} audioPulseEnabled={audioPulseEnabled}/>
 
       <div style={{ marginTop: '14px', background: '#f3f4f6', padding: '12px', borderRadius: '12px' }}>
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
