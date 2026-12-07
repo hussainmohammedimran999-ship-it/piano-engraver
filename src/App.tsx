@@ -3132,6 +3132,38 @@ const playbackTimersRef = useRef<number[]>([]);
     });
   };
 
+  const A13_SCENE_SLOT_NAMES = ['Scene 1', 'Scene 2', 'Scene 3', 'Scene 4'] as const;
+  type A13SceneSlotName = (typeof A13_SCENE_SLOT_NAMES)[number];
+  const [a13SceneSlots, setA13SceneSlots] = useState<Record<A13SceneSlotName, A13AudioSnapshot | null>>({
+    'Scene 1': null,
+    'Scene 2': null,
+    'Scene 3': null,
+    'Scene 4': null,
+  });
+  const [activeA13Scene, setActiveA13Scene] = useState<A13SceneSlotName>('Scene 1');
+
+  const saveA13SceneSlot = (slot: A13SceneSlotName) => {
+    setActiveA13Scene(slot);
+    setA13SceneSlots((prev) => ({
+      ...prev,
+      [slot]: captureA13AudioSnapshot(),
+    }));
+  };
+
+  const recallA13SceneSlot = (slot: A13SceneSlotName) => {
+    const snap = a13SceneSlots[slot];
+    if (!snap) return;
+    setActiveA13Scene(slot);
+    applyA13AudioSnapshot(snap);
+  };
+
+  const clearA13SceneSlot = (slot: A13SceneSlotName) => {
+    setA13SceneSlots((prev) => ({
+      ...prev,
+      [slot]: null,
+    }));
+  };
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -4430,6 +4462,49 @@ const handleRhythmSearch = () => {
               </button>
               <span>
                 Snapshot: {savedAudioSnapshot ? `Saved (${savedAudioSnapshot.masterMute ? 'Muted' : `${savedAudioSnapshot.masterGainPct}%`}, ${savedAudioSnapshot.transposeSemitones >= 0 ? `+${savedAudioSnapshot.transposeSemitones}` : savedAudioSnapshot.transposeSemitones} st)` : 'None'}
+              </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Audio Scene Slots (A13):</span>
+              {A13_SCENE_SLOT_NAMES.map((slot) => {
+                const slotSnap = a13SceneSlots[slot];
+                const isSelected = activeA13Scene === slot;
+                return (
+                  <span
+                    key={slot}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      border: isSelected ? '1px solid currentColor' : '1px solid transparent',
+                      padding: '2px 4px',
+                    }}
+                  >
+                    <button
+                      type="button"
+                      disabled={!slotSnap}
+                      onClick={() => recallA13SceneSlot(slot)}
+                    >
+                      Recall {slot}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => saveA13SceneSlot(slot)}
+                    >
+                      Store {slot}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!slotSnap}
+                      onClick={() => clearA13SceneSlot(slot)}
+                    >
+                      Clear
+                    </button>
+                  </span>
+                );
+              })}
+              <span>
+                Active: {activeA13Scene} ({a13SceneSlots[activeA13Scene] ? 'Stored' : 'Empty'})
               </span>
             </div>
           </span>
