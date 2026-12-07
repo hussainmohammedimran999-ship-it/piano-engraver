@@ -3555,6 +3555,25 @@ const playbackTimersRef = useRef<number[]>([]);
     });
   };
 
+  const [a13TransposeSemitones, setA13TransposeSemitones] = useState<number>(0);
+  const [a13VelocityScalePct, setA13VelocityScalePct] = useState<number>(100);
+  const [a13CountInBars, setA13CountInBars] = useState<number>(0);
+  const [a13GateScalePct, setA13GateScalePct] = useState<number>(100);
+  const [a13PerfStatus, setA13PerfStatus] = useState<string>('Standard Engine');
+
+  const safeA13Transpose = Math.max(-12, Math.min(12, Math.round(a13TransposeSemitones)));
+  const safeA13VelocityScalePct = Math.max(25, Math.min(150, Math.round(a13VelocityScalePct)));
+  const safeA13CountInBars = Math.max(0, Math.min(4, Math.round(a13CountInBars)));
+  const safeA13GateScalePct = Math.max(25, Math.min(150, Math.round(a13GateScalePct)));
+
+  const resetA13PerformanceEngine = () => {
+    setA13TransposeSemitones(0);
+    setA13VelocityScalePct(100);
+    setA13CountInBars(0);
+    setA13GateScalePct(100);
+    setA13PerfStatus('Reset to 0st / 100% vel / 0 count-in / 100% gate');
+  };
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -5456,6 +5475,75 @@ const handleRhythmSearch = () => {
                 Set B (Current)
               </button>
               <span>{a13AbLoopStatus}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Playback Performance & Articulation (A13):</span>
+              <label>
+                Transpose {safeA13Transpose > 0 ? `+${safeA13Transpose}` : safeA13Transpose} st:{' '}
+                <input
+                  type="range"
+                  min={-12}
+                  max={12}
+                  step={1}
+                  value={safeA13Transpose}
+                  onChange={(e) => {
+                    const val = Math.max(-12, Math.min(12, Number(e.target.value) || 0));
+                    setA13TransposeSemitones(val);
+                    setA13PerfStatus(`Transpose ${val > 0 ? `+${val}` : val} st`);
+                  }}
+                />
+              </label>
+              <label>
+                Velocity {safeA13VelocityScalePct}%:{' '}
+                <input
+                  type="range"
+                  min={25}
+                  max={150}
+                  step={5}
+                  value={safeA13VelocityScalePct}
+                  onChange={(e) => {
+                    const val = Math.max(25, Math.min(150, Number(e.target.value) || 100));
+                    setA13VelocityScalePct(val);
+                    setA13PerfStatus(`Velocity ${val}%`);
+                  }}
+                />
+              </label>
+              <label>
+                Count-In {safeA13CountInBars} bar(s):{' '}
+                <select
+                  value={safeA13CountInBars}
+                  onChange={(e) => {
+                    const val = Math.max(0, Math.min(4, Number(e.target.value) || 0));
+                    setA13CountInBars(val);
+                    setA13PerfStatus(`Count-In ${val} bar(s)`);
+                  }}
+                >
+                  {[0, 1, 2, 3, 4].map((bars) => (
+                    <option key={bars} value={bars}>
+                      {bars === 0 ? 'Off (0)' : `${bars} Bar${bars > 1 ? 's' : ''}`}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Gate {safeA13GateScalePct}%:{' '}
+                <input
+                  type="range"
+                  min={25}
+                  max={150}
+                  step={5}
+                  value={safeA13GateScalePct}
+                  onChange={(e) => {
+                    const val = Math.max(25, Math.min(150, Number(e.target.value) || 100));
+                    setA13GateScalePct(val);
+                    setA13PerfStatus(`Gate ${val}%`);
+                  }}
+                />
+              </label>
+              <button type="button" onClick={resetA13PerformanceEngine}>
+                Reset Engine
+              </button>
+              <span>{a13PerfStatus}</span>
             </div>
           </span>
         </div>
