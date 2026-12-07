@@ -3535,21 +3535,13 @@ const playbackTimersRef = useRef<number[]>([]);
   const [a13Config, setA13Config] = useState<A13PlaybackConfig>(DEFAULT_A13_PLAYBACK_CONFIG);
   const [a13LoopCycles, setA13LoopCycles] = useState<number>(0);
   const [a13AbLoopStatus, setA13AbLoopStatus] = useState<string>('A-B Loop Off');
-  const [a13PerfStatus, setA13PerfStatus] = useState<string>('Standard Engine');
-  const [a13TapStatus, setA13TapStatus] = useState<string>('Tap Tempo Ready');
-  const [a13DiagnosticsStatus, setA13DiagnosticsStatus] = useState<string>('Audio Engine Nominal');
-  const [a13OutputBusStatus, setA13OutputBusStatus] = useState<string>('Output Bus Ready');
-  const [a13DspStatus, setA13DspStatus] = useState<string>('DSP Bus Ready');
+  const [a13StatusMessage, setA13StatusMessage] = useState<string>('A13 Engine Ready');
   const a13TapTimesRef = useRef<number[]>([]);
 
   const patchA13Config = (patch: Partial<A13PlaybackConfig>, statusLabel?: string) => {
     setA13Config((prev) => normalizeA13Config({ ...prev, ...patch }));
     if (statusLabel) {
-      setA13PerfStatus(statusLabel);
-      setA13TapStatus(statusLabel);
-      setA13DiagnosticsStatus(statusLabel);
-      setA13OutputBusStatus(statusLabel);
-      setA13DspStatus(statusLabel);
+      setA13StatusMessage(statusLabel);
     }
   };
 
@@ -3617,7 +3609,7 @@ const playbackTimersRef = useRef<number[]>([]);
     const recent = [...a13TapTimesRef.current.filter((t) => nowMs - t <= 3000), nowMs].slice(-6);
     a13TapTimesRef.current = recent;
     if (recent.length < 2) {
-      setA13TapStatus('Tap again to measure BPM');
+      setA13StatusMessage('Tap again to measure BPM');
       return;
     }
     let sumDiff = 0;
@@ -3628,13 +3620,13 @@ const playbackTimersRef = useRef<number[]>([]);
     if (avgIntervalMs > 0) {
       const estimatedBpm = Math.max(20, Math.min(320, Math.round(60000 / avgIntervalMs)));
       applyScaledTempoValue(estimatedBpm);
-      setA13TapStatus(`Tapped ${estimatedBpm} BPM (${recent.length} taps)`);
+      setA13StatusMessage(`Tapped ${estimatedBpm} BPM (${recent.length} taps)`);
     }
   };
 
   const jumpToAdjacentCue = (direction: -1 | 1) => {
     if (a13CueMeasures.length === 0) {
-      setA13DiagnosticsStatus('No cues set');
+      setA13StatusMessage('No cues set');
       return;
     }
     const currentM = resolveCurrentMeasureNumber();
@@ -3642,7 +3634,7 @@ const playbackTimersRef = useRef<number[]>([]);
     if (direction > 0) {
       const nextCue = sortedCues.find((m) => m > currentM) ?? sortedCues[0];
       applyMeasureJump(nextCue);
-      setA13DiagnosticsStatus(`Next cue: M${nextCue}`);
+      setA13StatusMessage(`Next cue: M${nextCue}`);
     } else {
       let prevCue = sortedCues[sortedCues.length - 1];
       for (let i = sortedCues.length - 1; i >= 0; i -= 1) {
@@ -3652,7 +3644,7 @@ const playbackTimersRef = useRef<number[]>([]);
         }
       }
       applyMeasureJump(prevCue);
-      setA13DiagnosticsStatus(`Prev cue: M${prevCue}`);
+      setA13StatusMessage(`Prev cue: M${prevCue}`);
     }
   };
 
@@ -3661,10 +3653,10 @@ const playbackTimersRef = useRef<number[]>([]);
     setA13LoopCycles(0);
     setA13AbLoopStatus('A-B Loop Off');
     setA13PerfStatus('Reset to defaults');
-    setA13TapStatus('Tap Tempo Ready');
-    setA13DiagnosticsStatus('Audio Engine Nominal');
+    setA13StatusMessage('Tap Tempo Ready');
+    setA13StatusMessage('Audio Engine Nominal');
     setA13OutputBusStatus('Output Bus Ready');
-    setA13DspStatus('Full A13 playback engine reset to defaults');
+    setA13StatusMessage('Full A13 playback engine reset to defaults');
   };
 
   const a13PlaybackConfigRef = useRef<A13PlaybackConfig>(DEFAULT_A13_PLAYBACK_CONFIG);
@@ -5617,11 +5609,11 @@ const handleRhythmSearch = () => {
         config={a13Config}
         loopCycles={a13LoopCycles}
         abLoopStatus={a13AbLoopStatus}
-        perfStatus={a13PerfStatus}
-        tapStatus={a13TapStatus}
-        diagnosticsStatus={a13DiagnosticsStatus}
-        outputBusStatus={a13OutputBusStatus}
-        dspStatus={a13DspStatus}
+        perfStatus={a13StatusMessage}
+        tapStatus={a13StatusMessage}
+        diagnosticsStatus={a13StatusMessage}
+        outputBusStatus={a13StatusMessage}
+        dspStatus={a13StatusMessage}
         onPatchConfig={patchA13Config}
         onToggleMeasureLoop={toggleA13MeasureLoop}
         onSetLoopStartFromCurrent={setA13LoopStartFromCurrent}
