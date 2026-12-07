@@ -2802,6 +2802,25 @@ const playbackTimersRef = useRef<number[]>([]);
     });
   };
 
+  useEffect(() => {
+    if (!isPlaying || typeof window === "undefined") {
+      return;
+    }
+    const intervalId = window.setInterval(() => {
+      setPlaybackBeat((prevBeat) => {
+        const nextBeat = prevBeat < effectiveBeatsPerMeasure ? prevBeat + 1 : 1;
+        if (nextBeat === 1) {
+          setPlaybackMeasure((prevMeasure) => prevMeasure + 1);
+        }
+        triggerWebAudioPulse(nextBeat);
+        return nextBeat;
+      });
+    }, scaledBeatMs);
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [isPlaying, scaledBeatMs, effectiveBeatsPerMeasure]);
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
