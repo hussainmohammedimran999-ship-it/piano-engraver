@@ -3216,6 +3216,10 @@ const playbackTimersRef = useRef<number[]>([]);
     return t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
   };
 
+  const A13_GLIDE_LOOP_MODES = ['off', 'loop', 'pingPong'] as const;
+  type A13GlideLoopMode = (typeof A13_GLIDE_LOOP_MODES)[number];
+  const [sceneGlideLoopMode, setSceneGlideLoopMode] = useState<A13GlideLoopMode>('off');
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -3234,20 +3238,29 @@ const playbackTimersRef = useRef<number[]>([]);
     const snapB = a13SceneSlots[sceneMorphTarget];
     if (!snapA || !snapB) return;
     stopSceneGlide();
-    const startPct = safeSceneMorphPct;
-    const clampedTarget = Math.max(0, Math.min(100, Math.round(targetPct)));
-    const startedAt = Date.now();
+    let cycleStartPct = safeSceneMorphPct;
+    let cycleTargetPct = Math.max(0, Math.min(100, Math.round(targetPct)));
+    let cycleStartedAt = Date.now();
     const durationMs = safeSceneGlideMs;
     setIsSceneGliding(true);
     sceneGlideTimerRef.current = window.setInterval(() => {
-      const elapsed = Date.now() - startedAt;
+      const elapsed = Date.now() - cycleStartedAt;
       const progress = Math.min(1, elapsed / durationMs);
       const easedProgress = applySceneGlideCurve(progress, sceneGlideCurve);
-      const nextPct = Math.round(startPct + (clampedTarget - startPct) * easedProgress);
+      const nextPct = Math.round(cycleStartPct + (cycleTargetPct - cycleStartPct) * easedProgress);
       setSceneMorphPct(nextPct);
       applyMorphedScenes(sceneMorphSource, sceneMorphTarget, nextPct / 100);
       if (progress >= 1) {
-        stopSceneGlide();
+        if (sceneGlideLoopMode === 'pingPong') {
+          const prevStart = cycleStartPct;
+          cycleStartPct = cycleTargetPct;
+          cycleTargetPct = prevStart;
+          cycleStartedAt = Date.now();
+        } else if (sceneGlideLoopMode === 'loop') {
+          cycleStartedAt = Date.now();
+        } else {
+          stopSceneGlide();
+        }
       }
     }, 50);
   };
@@ -4722,6 +4735,32 @@ const handleRhythmSearch = () => {
                   onClick={() => setSceneGlideCurve(curve)}
                 >
                   {curve}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Scene Glide Loop / Ping-Pong (A13):</span>
+              <label>
+                Loop Mode:{' '}
+                <select
+                  value={sceneGlideLoopMode}
+                  onChange={(e) => setSceneGlideLoopMode(e.target.value as A13GlideLoopMode)}
+                >
+                  {A13_GLIDE_LOOP_MODES.map((mode) => (
+                    <option key={mode} value={mode}>
+                      {mode}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              {A13_GLIDE_LOOP_MODES.map((mode) => (
+                <button
+                  key={mode}
+                  type="button"
+                  aria-pressed={sceneGlideLoopMode === mode}
+                  onClick={() => setSceneGlideLoopMode(mode)}
+                >
+                  {mode}
                 </button>
               ))}
             </div>
