@@ -559,287 +559,287 @@
     "A6.2.1": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Added addStaff and removeActiveStaff actions with + Add Staff and - Remove Staff buttons on Measures ribbon."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.2.2": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Re-indexed remaining staves, filtered/remapped measure event staffIndex values on removal, and clamped activeStaff."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.2.3": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Passed TypeScript check and Vite production build with zero errors."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.3.1": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Added INSTRUMENT_DEFINITIONS (Grand Piano, Concert Harp, Cello, Violin) with MIDI pitch range metadata and Measures ribbon selector."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.3.2": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Integrated part instrument and range metadata into score.parts[0] state with active staff clef sync for single-clef instruments."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.3.3": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Passed TypeScript check and Vite production build with zero errors."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.4.1": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Added applyGrandStaffSetup and Grand Staff (Treble + Bass) control on Measures ribbon."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.4.2": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Configured multi-staff grandStaff metadata and treble/bass staff clefs on score.parts[0].staves."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.4.3": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Passed TypeScript check and Vite production build with zero errors."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.5.1": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Added setActiveStaffName, setStaffGroupLabel, and setStaffBracketStyle with Measures ribbon controls."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.5.2": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Persisted per-staff name and bracket fields on staves and groupName on parts[0] inside score state."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.5.3": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Passed TypeScript check and Vite production build with zero errors."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.6.1": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Added TRANSPOSING_PROFILES, setPartTransposition, and applyInstrumentChangeAtBar with Measures ribbon controls."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.6.2": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Stored transposition metadata and sorted bar-indexed instrumentChanges on score.parts[0]."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A6.6.3": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Passed TypeScript check and Vite production build with zero errors."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.1.1": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Added appendMeasure, insertMeasureBeforeActive, and deleteActiveMeasure with Measures ribbon buttons."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.1.2": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Re-numbered measures contiguously and synchronized rangeStartBar selection on creation, insertion, and deletion."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.1.3": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Passed TypeScript check and Vite production build with zero errors."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.2.1": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Added TIME_SIGNATURE_PRESETS, applyTimeSignaturePreset, and setMeasureBeatGrouping with Measures ribbon controls."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.2.2": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Updated timeSignature and beatGrouping across measure state from the active bar onward."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.2.3": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Passed TypeScript check and Vite production build with zero errors."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.3.1": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Added validateMeasureRhythm and Validate Rhythm button on Measures ribbon."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.3.2": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Evaluated measure duration against timeSignature and divisions for activeStaff and active bar."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.3.3": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Passed TypeScript check and Vite production build with zero errors."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.4.1": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Added TUPLET_PRESETS and applyTupletToActiveMeasure with Measures ribbon controls."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.4.2": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Persisted tuplet ratio metadata (actual, normal, spanTicks, staffIndex) on active measure state."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.4.3": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Passed TypeScript check and Vite production build with zero errors."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.5.1": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Added PICKUP_PRESETS and applyPickupMeasure with Measures ribbon controls."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.5.2": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Persisted isPickup, pickupBeats, pickupBeatType, and pickupTicks on target measure state."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.5.3": {
       "status": "TESTED",
       "verification": "PASSED",
-      "notes": "Passed TypeScript check and Vite production build with zero errors."
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.6.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.6.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.6.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.7.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.7.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A7.7.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.1.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.1.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.1.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.2.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.2.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.2.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.3.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.3.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.3.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.4.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.4.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.4.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.5.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.5.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.5.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.6.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.6.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.6.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.7.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.7.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A8.7.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Synced on main (eadcde5) & verified build"
     },
     "A9.1.1": {
       "status": "NOT_STARTED",
@@ -2532,5 +2532,5 @@
       "notes": ""
     }
   },
-  "updatedAt": 1796664900
+  "updatedAt": 1796666217
 }
