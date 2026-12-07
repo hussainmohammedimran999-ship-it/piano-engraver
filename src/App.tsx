@@ -6292,6 +6292,27 @@ const handleRhythmSearch = () => {
               <button onClick={() => setActiveStaff(0)}>Treble Staff</button>
               <button onClick={() => setActiveStaff(1)}>Bass Staff</button>
             </div>
+            <div role="group" aria-label="Score Zoom" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Zoom ({layoutConfig.scalePct}%)</span>
+              <button
+                type="button"
+                onClick={() => setLayoutConfig((prev) => ({ ...prev, scalePct: Math.max(50, (prev.scalePct ?? 100) - 10) }))}
+              >
+                −10%
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayoutConfig((prev) => ({ ...prev, scalePct: Math.min(200, (prev.scalePct ?? 100) + 10) }))}
+              >
+                +10%
+              </button>
+              <button
+                type="button"
+                onClick={() => setLayoutConfig((prev) => ({ ...prev, scalePct: 100 }))}
+              >
+                100%
+              </button>
+            </div>
             <div role="group" aria-label="Toolbar Density" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
               <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Toolbar Density</span>
               <button onClick={() => setCompactToolbar(v => !v)}>{compactToolbar ? 'Full Bar' : 'Compact Bar'}</button>
@@ -6342,6 +6363,29 @@ const handleRhythmSearch = () => {
               style={{ width: '44px', padding: '2px 4px', borderRadius: '4px', border: '1px solid #94a3b8', fontSize: '11px' }}
             />
           </label>
+          <button
+            type="button"
+            onClick={() => {
+              const prevIdx = Math.max(0, rangeStartBar - 1);
+              setActiveMeasure(prevIdx);
+              setRangeStartBar(prevIdx);
+            }}
+            style={{ padding: '2px 7px', borderRadius: '4px', border: '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '11px' }}
+          >
+            Prev Bar
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              const totalBars = Math.max(1, score?.parts?.[0]?.measures?.length ?? 1);
+              const nextIdx = Math.min(totalBars - 1, rangeStartBar + 1);
+              setActiveMeasure(nextIdx);
+              setRangeStartBar(nextIdx);
+            }}
+            style={{ padding: '2px 7px', borderRadius: '4px', border: '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '11px' }}
+          >
+            Next Bar
+          </button>
           <button
             type="button"
             onClick={() => {
