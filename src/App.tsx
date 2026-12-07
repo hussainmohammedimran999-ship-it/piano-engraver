@@ -3448,6 +3448,33 @@ const playbackTimersRef = useRef<number[]>([]);
     setSceneGlideLastEvent(`Jumped to ${nextPct}%`);
   };
 
+  const [sceneGlideHoldMs, setSceneGlideHoldMs] = useState<number>(0);
+  const [sceneGlideStartOffsetPct, setSceneGlideStartOffsetPct] = useState<number>(0);
+  const sceneGlideHoldUntilRef = useRef<number>(0);
+
+  const safeSceneGlideHoldMs = Math.max(0, Math.min(2000, Math.round(sceneGlideHoldMs)));
+  const safeSceneGlideStartOffsetPct = Math.max(0, Math.min(100, Math.round(sceneGlideStartOffsetPct)));
+
+  const nudgeSceneGlidePct = (deltaPct: number) => {
+    const snapA = a13SceneSlots[sceneMorphSource];
+    const snapB = a13SceneSlots[sceneMorphTarget];
+    if (!snapA || !snapB) return;
+    const stepBase = safeSceneGlideStepPct > 0 ? safeSceneGlideStepPct : 1;
+    const raw = safeSceneGlidePct + deltaPct * stepBase;
+    const nextPct = applySceneGlideDetent(quantizeSceneGlidePct(raw, safeSceneGlideStepPct));
+    setSceneMorphPct(nextPct);
+    applyMorphedScenes(sceneMorphSource, sceneMorphTarget, nextPct / 100);
+    setSceneGlideLastEvent(`Nudged to ${nextPct}%`);
+  };
+
+  const swapSceneGlideSlots = () => {
+    setSceneMorphSource(sceneMorphTarget);
+    setSceneMorphTarget(sceneMorphSource);
+    setSceneGlideLastEvent(`Swapped slots ${sceneMorphTarget} <-> ${sceneMorphSource}`);
+  };
+
+  const sceneGlideConfigSummary = `${scaledSceneGlideMs}ms | ${sceneGlideCurve} | ${sceneGlideLoopMode} | ${safeSceneGlideSpeedMult.toFixed(2)}x`;
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -5252,6 +5279,41 @@ const handleRhythmSearch = () => {
                 Jump Max ({safeSceneGlideMaxPct}%)
               </button>
               <span>Event: {sceneGlideLastEvent}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Scene Glide Polish & Trim (A13):</span>
+              <button type="button" onClick={() => nudgeSceneGlidePct(-1)}>
+                Nudge -
+              </button>
+              <button type="button" onClick={() => nudgeSceneGlidePct(1)}>
+                Nudge +
+              </button>
+              <button type="button" onClick={swapSceneGlideSlots}>
+                Swap Source/Target
+              </button>
+              <label>
+                Start Offset {safeSceneGlideStartOffsetPct}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={safeSceneGlideStartOffsetPct}
+                  onChange={(e) => setSceneGlideStartOffsetPct(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Endpoint Hold {safeSceneGlideHoldMs}ms:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={2000}
+                  step={50}
+                  value={safeSceneGlideHoldMs}
+                  onChange={(e) => setSceneGlideHoldMs(Number(e.target.value))}
+                />
+              </label>
+              <span>Profile: {sceneGlideConfigSummary}</span>
             </div>
           </span>
         </div>
