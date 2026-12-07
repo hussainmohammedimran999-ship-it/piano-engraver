@@ -3638,6 +3638,40 @@ const playbackTimersRef = useRef<number[]>([]);
     }
   };
 
+  type A13DamperPedalMode = 'auto' | 'always-on' | 'dry';
+  const [a13HumanizeMs, setA13HumanizeMs] = useState<number>(0);
+  const [a13DamperPedalMode, setA13DamperPedalMode] = useState<A13DamperPedalMode>('auto');
+  const [a13ReturnToLoopStartOnStop, setA13ReturnToLoopStartOnStop] = useState<boolean>(true);
+  const [a13DiagnosticsStatus, setA13DiagnosticsStatus] = useState<string>('Audio Engine Nominal');
+
+  const safeA13HumanizeMs = Math.max(0, Math.min(35, Math.round(a13HumanizeMs)));
+
+  const jumpToAdjacentCue = (direction: -1 | 1) => {
+    if (a13CueMeasures.length === 0) {
+      setA13DiagnosticsStatus('No cues set');
+      return;
+    }
+    const currentM = resolveCurrentMeasureNumber();
+    const sortedCues = [...a13CueMeasures].sort((a, b) => a - b);
+    if (direction > 0) {
+      const nextCue = sortedCues.find((m) => m > currentM) ?? sortedCues[0];
+      applyMeasureJump(nextCue);
+      setA13DiagnosticsStatus(`Next cue: M${nextCue}`);
+    } else {
+      let prevCue = sortedCues[sortedCues.length - 1];
+      for (let i = sortedCues.length - 1; i >= 0; i -= 1) {
+        if (sortedCues[i] < currentM) {
+          prevCue = sortedCues[i];
+          break;
+        }
+      }
+      applyMeasureJump(prevCue);
+      setA13DiagnosticsStatus(`Prev cue: M${prevCue}`);
+    }
+  };
+
+  const a13AudioDiagnostics = `Hum:${safeA13HumanizeMs}ms | Ped:${a13DamperPedalMode} | Rate:${safeA13TempoScalePct}% | Voice:${a13VoiceFocusMode}`;
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -5697,6 +5731,54 @@ const handleRhythmSearch = () => {
                 {a13LeadInClickEnabled ? 'Lead-In Click: ON' : 'Lead-In Click: OFF'}
               </button>
               <span>{a13TapStatus}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Humanize, Pedal, Cue Step & Diagnostics (A13):</span>
+              <label>
+                Humanize ±{safeA13HumanizeMs}ms:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={35}
+                  step={1}
+                  value={safeA13HumanizeMs}
+                  onChange={(e) => {
+                    const val = Math.max(0, Math.min(35, Number(e.target.value) || 0));
+                    setA13HumanizeMs(val);
+                    setA13DiagnosticsStatus(`Humanize ±${val}ms`);
+                  }}
+                />
+              </label>
+              <label>
+                Damper Pedal:{' '}
+                <select
+                  value={a13DamperPedalMode}
+                  onChange={(e) => {
+                    const mode = e.target.value as A13DamperPedalMode;
+                    setA13DamperPedalMode(mode);
+                    setA13DiagnosticsStatus(`Damper pedal: ${mode}`);
+                  }}
+                >
+                  <option value="auto">Auto</option>
+                  <option value="always-on">Always On</option>
+                  <option value="dry">Dry</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                aria-pressed={a13ReturnToLoopStartOnStop}
+                onClick={() => setA13ReturnToLoopStartOnStop((prev) => !prev)}
+              >
+                {a13ReturnToLoopStartOnStop ? 'Loop Stop -> Start A: ON' : 'Loop Stop -> Start A: OFF'}
+              </button>
+              <button type="button" onClick={() => jumpToAdjacentCue(-1)}>
+                Prev Cue
+              </button>
+              <button type="button" onClick={() => jumpToAdjacentCue(1)}>
+                Next Cue
+              </button>
+              <span>{a13AudioDiagnostics}</span>
+              <span>({a13DiagnosticsStatus})</span>
             </div>
           </span>
         </div>
