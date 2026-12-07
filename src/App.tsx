@@ -1,4 +1,10 @@
 import * as Tone from 'tone';
+import { A13PlaybackPanel } from './A13PlaybackPanel';
+import {
+  DEFAULT_A13_PLAYBACK_CONFIG,
+  normalizeA13Config,
+} from './a13PlaybackEngine';
+import type { A13PlaybackConfig } from './a13PlaybackEngine';
 import React, { useState, useEffect, useRef } from 'react';
 import { Note, Chord } from 'tonal';
 import type { ScoreDocument, ScoreEvent } from './types/score';
@@ -3520,68 +3526,61 @@ const playbackTimersRef = useRef<number[]>([]);
     setA13CueStatus('Cleared all cues');
   };
 
-  const [a13MeasureLoopEnabled, setA13MeasureLoopEnabled] = useState<boolean>(false);
-  const [a13LoopStartMeasure, setA13LoopStartMeasure] = useState<number>(1);
-  const [a13LoopEndMeasure, setA13LoopEndMeasure] = useState<number>(4);
+  const [a13Config, setA13Config] = useState<A13PlaybackConfig>(DEFAULT_A13_PLAYBACK_CONFIG);
+  const [a13LoopCycles, setA13LoopCycles] = useState<number>(0);
   const [a13AbLoopStatus, setA13AbLoopStatus] = useState<string>('A-B Loop Off');
+  const [a13PerfStatus, setA13PerfStatus] = useState<string>('Standard Engine');
+  const [a13TapStatus, setA13TapStatus] = useState<string>('Tap Tempo Ready');
+  const [a13DiagnosticsStatus, setA13DiagnosticsStatus] = useState<string>('Audio Engine Nominal');
+  const [a13OutputBusStatus, setA13OutputBusStatus] = useState<string>('Output Bus Ready');
+  const [a13DspStatus, setA13DspStatus] = useState<string>('DSP Bus Ready');
+  const a13TapTimesRef = useRef<number[]>([]);
 
-  const safeA13LoopStart = Math.max(1, Math.round(a13LoopStartMeasure));
-  const safeA13LoopEnd = Math.max(safeA13LoopStart, Math.round(a13LoopEndMeasure));
+  const patchA13Config = (patch: Partial<A13PlaybackConfig>, statusLabel?: string) => {
+    setA13Config((prev) => normalizeA13Config({ ...prev, ...patch }));
+    if (statusLabel) {
+      setA13PerfStatus(statusLabel);
+      setA13TapStatus(statusLabel);
+      setA13DiagnosticsStatus(statusLabel);
+      setA13OutputBusStatus(statusLabel);
+      setA13DspStatus(statusLabel);
+    }
+  };
 
   const setA13LoopStartFromCurrent = () => {
     const m = resolveCurrentMeasureNumber();
-    setA13LoopStartMeasure(m);
-    if (safeA13LoopEnd < m) {
-      setA13LoopEndMeasure(m);
-    }
+    setA13Config((prev) =>
+      normalizeA13Config({
+        ...prev,
+        loopStartMeasure: m,
+        loopEndMeasure: Math.max(m, prev.loopEndMeasure),
+      })
+    );
     setA13AbLoopStatus(`Loop Start set to M${m}`);
   };
 
   const setA13LoopEndFromCurrent = () => {
     const m = resolveCurrentMeasureNumber();
-    const nextStart = Math.min(safeA13LoopStart, m);
-    setA13LoopStartMeasure(nextStart);
-    setA13LoopEndMeasure(m);
+    setA13Config((prev) =>
+      normalizeA13Config({
+        ...prev,
+        loopStartMeasure: Math.min(prev.loopStartMeasure, m),
+        loopEndMeasure: m,
+      })
+    );
     setA13AbLoopStatus(`Loop End set to M${m}`);
   };
 
   const toggleA13MeasureLoop = () => {
-    setA13MeasureLoopEnabled((prev) => {
-      const next = !prev;
+    setA13Config((prev) => {
+      const norm = normalizeA13Config(prev);
+      const nextEnabled = !norm.measureLoopEnabled;
       setA13AbLoopStatus(
-        next ? `A-B Loop Active: M${safeA13LoopStart}–M${safeA13LoopEnd}` : 'A-B Loop Off'
+        nextEnabled ? `A-B Loop Active: M${norm.loopStartMeasure}–M${norm.loopEndMeasure}` : 'A-B Loop Off'
       );
-      return next;
+      return { ...norm, measureLoopEnabled: nextEnabled };
     });
   };
-
-  const [a13TransposeSemitones, setA13TransposeSemitones] = useState<number>(0);
-  const [a13VelocityScalePct, setA13VelocityScalePct] = useState<number>(100);
-  const [a13CountInBars, setA13CountInBars] = useState<number>(0);
-  const [a13GateScalePct, setA13GateScalePct] = useState<number>(100);
-  const [a13PerfStatus, setA13PerfStatus] = useState<string>('Standard Engine');
-
-  const safeA13Transpose = Math.max(-12, Math.min(12, Math.round(a13TransposeSemitones)));
-  const safeA13VelocityScalePct = Math.max(25, Math.min(150, Math.round(a13VelocityScalePct)));
-  const safeA13CountInBars = Math.max(0, Math.min(4, Math.round(a13CountInBars)));
-  const safeA13GateScalePct = Math.max(25, Math.min(150, Math.round(a13GateScalePct)));
-
-  const resetA13PerformanceEngine = () => {
-    setA13TransposeSemitones(0);
-    setA13VelocityScalePct(100);
-    setA13CountInBars(0);
-    setA13GateScalePct(100);
-    setA13PerfStatus('Reset to 0st / 100% vel / 0 count-in / 100% gate');
-  };
-
-  const [a13MetronomeGainPct, setA13MetronomeGainPct] = useState<number>(70);
-  const [a13DownbeatAccentEnabled, setA13DownbeatAccentEnabled] = useState<boolean>(true);
-  const [a13HeadroomDb, setA13HeadroomDb] = useState<number>(0);
-  const [a13MeasureLoopCycles, setA13MeasureLoopCycles] = useState<number>(0);
-
-  const safeA13MetronomeGainPct = Math.max(0, Math.min(150, Math.round(a13MetronomeGainPct)));
-  const safeA13HeadroomDb = Math.max(-12, Math.min(0, Math.round(a13HeadroomDb)));
-  const safeA13LoopCycles = Math.max(0, Math.round(a13MeasureLoopCycles));
 
   const stepPlaybackMeasureBy = (deltaMeasures: number) => {
     const currentM = resolveCurrentMeasureNumber();
@@ -3590,24 +3589,13 @@ const playbackTimersRef = useRef<number[]>([]);
   };
 
   const recordA13LoopCycle = () => {
-    setA13MeasureLoopCycles((prev) => prev + 1);
+    setA13LoopCycles((prev) => prev + 1);
   };
 
   const resetA13LoopCycles = () => {
-    setA13MeasureLoopCycles(0);
+    setA13LoopCycles(0);
     setA13AbLoopStatus('Loop cycles reset to 0');
   };
-
-  const a13EngineSummary = `T:${safeA13Transpose > 0 ? `+${safeA13Transpose}` : safeA13Transpose}st | V:${safeA13VelocityScalePct}% | G:${safeA13GateScalePct}% | CI:${safeA13CountInBars} | Met:${safeA13MetronomeGainPct}%${a13DownbeatAccentEnabled ? '!' : ''} | Lim:${safeA13HeadroomDb}dB`;
-
-  type A13VoiceFocusMode = 'all' | 'right-hand' | 'left-hand';
-  const [a13TempoScalePct, setA13TempoScalePct] = useState<number>(100);
-  const [a13VoiceFocusMode, setA13VoiceFocusMode] = useState<A13VoiceFocusMode>('all');
-  const [a13LeadInClickEnabled, setA13LeadInClickEnabled] = useState<boolean>(true);
-  const [a13TapStatus, setA13TapStatus] = useState<string>('Tap Tempo Ready');
-  const a13TapTimesRef = useRef<number[]>([]);
-
-  const safeA13TempoScalePct = Math.max(50, Math.min(150, Math.round(a13TempoScalePct)));
 
   const applyScaledTempoValue = (targetBpm: number) => {
     const clampedBpm = Math.max(20, Math.min(320, Math.round(targetBpm)));
@@ -3638,14 +3626,6 @@ const playbackTimersRef = useRef<number[]>([]);
     }
   };
 
-  type A13DamperPedalMode = 'auto' | 'always-on' | 'dry';
-  const [a13HumanizeMs, setA13HumanizeMs] = useState<number>(0);
-  const [a13DamperPedalMode, setA13DamperPedalMode] = useState<A13DamperPedalMode>('auto');
-  const [a13ReturnToLoopStartOnStop, setA13ReturnToLoopStartOnStop] = useState<boolean>(true);
-  const [a13DiagnosticsStatus, setA13DiagnosticsStatus] = useState<string>('Audio Engine Nominal');
-
-  const safeA13HumanizeMs = Math.max(0, Math.min(35, Math.round(a13HumanizeMs)));
-
   const jumpToAdjacentCue = (direction: -1 | 1) => {
     if (a13CueMeasures.length === 0) {
       setA13DiagnosticsStatus('No cues set');
@@ -3670,62 +3650,16 @@ const playbackTimersRef = useRef<number[]>([]);
     }
   };
 
-  const a13AudioDiagnostics = `Hum:${safeA13HumanizeMs}ms | Ped:${a13DamperPedalMode} | Rate:${safeA13TempoScalePct}% | Voice:${a13VoiceFocusMode}`;
-
-  const [a13MasterGainPct, setA13MasterGainPct] = useState<number>(100);
-  const [a13StereoPanPct, setA13StereoPanPct] = useState<number>(0);
-  const [a13MaxVoices, setA13MaxVoices] = useState<number>(64);
-  const [a13LoopCountInEnabled, setA13LoopCountInEnabled] = useState<boolean>(false);
-  const [a13OutputBusStatus, setA13OutputBusStatus] = useState<string>('Output Bus Ready');
-
-  const safeA13MasterGainPct = Math.max(0, Math.min(150, Math.round(a13MasterGainPct)));
-  const safeA13StereoPanPct = Math.max(-100, Math.min(100, Math.round(a13StereoPanPct)));
-  const safeA13MaxVoices = Math.max(16, Math.min(128, Math.round(a13MaxVoices)));
-
-  const panLabel =
-    safeA13StereoPanPct === 0
-      ? 'C'
-      : safeA13StereoPanPct < 0
-        ? `L${Math.abs(safeA13StereoPanPct)}`
-        : `R${safeA13StereoPanPct}`;
-
-  const a13OutputBusReadout = `Gain:${safeA13MasterGainPct}% | Pan:${panLabel} | Voices:${safeA13MaxVoices} | LoopCI:${a13LoopCountInEnabled ? 'ON' : 'OFF'}`;
-
-  const [a13ReverbMixPct, setA13ReverbMixPct] = useState<number>(20);
-  const [a13ToneCutoffPct, setA13ToneCutoffPct] = useState<number>(80);
-  const [a13TargetLoopCycles, setA13TargetLoopCycles] = useState<number>(0);
-  const [a13DspStatus, setA13DspStatus] = useState<string>('DSP Bus Ready');
-
-  const safeA13ReverbMixPct = Math.max(0, Math.min(100, Math.round(a13ReverbMixPct)));
-  const safeA13ToneCutoffPct = Math.max(10, Math.min(100, Math.round(a13ToneCutoffPct)));
-  const safeA13TargetLoopCycles = Math.max(0, Math.min(16, Math.round(a13TargetLoopCycles)));
-
   const resetAllA13PlaybackEngine = () => {
-    setA13TransposeSemitones(0);
-    setA13VelocityScalePct(100);
-    setA13CountInBars(0);
-    setA13GateScalePct(100);
-    setA13MetronomeGainPct(70);
-    setA13DownbeatAccentEnabled(true);
-    setA13HeadroomDb(0);
-    setA13MeasureLoopCycles(0);
-    setA13TempoScalePct(100);
-    setA13VoiceFocusMode('all');
-    setA13LeadInClickEnabled(true);
-    setA13HumanizeMs(0);
-    setA13DamperPedalMode('auto');
-    setA13ReturnToLoopStartOnStop(true);
-    setA13MasterGainPct(100);
-    setA13StereoPanPct(0);
-    setA13MaxVoices(64);
-    setA13LoopCountInEnabled(false);
-    setA13ReverbMixPct(20);
-    setA13ToneCutoffPct(80);
-    setA13TargetLoopCycles(0);
+    setA13Config(DEFAULT_A13_PLAYBACK_CONFIG);
+    setA13LoopCycles(0);
+    setA13AbLoopStatus('A-B Loop Off');
+    setA13PerfStatus('Reset to defaults');
+    setA13TapStatus('Tap Tempo Ready');
+    setA13DiagnosticsStatus('Audio Engine Nominal');
+    setA13OutputBusStatus('Output Bus Ready');
     setA13DspStatus('Full A13 playback engine reset to defaults');
   };
-
-  const a13DspTelemetry = `Rev:${safeA13ReverbMixPct}% | Tone:${safeA13ToneCutoffPct}% | TargetCycles:${safeA13TargetLoopCycles === 0 ? 'Inf' : safeA13TargetLoopCycles} | Gain:${safeA13MasterGainPct}%`;
 
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
@@ -5590,370 +5524,27 @@ const handleRhythmSearch = () => {
               </button>
               <span>Status: {a13CueStatus}</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-              <span>Measure A-B Loop (A13):</span>
-              <button
-                type="button"
-                aria-pressed={a13MeasureLoopEnabled}
-                onClick={toggleA13MeasureLoop}
-              >
-                {a13MeasureLoopEnabled ? 'A-B Loop: ON' : 'A-B Loop: OFF'}
-              </button>
-              <label>
-                Start M:{' '}
-                <input
-                  type="number"
-                  min={1}
-                  value={safeA13LoopStart}
-                  onChange={(e) => setA13LoopStartMeasure(Math.max(1, Number(e.target.value) || 1))}
-                  style={{ width: '64px' }}
-                />
-              </label>
-              <label>
-                End M:{' '}
-                <input
-                  type="number"
-                  min={safeA13LoopStart}
-                  value={safeA13LoopEnd}
-                  onChange={(e) =>
-                    setA13LoopEndMeasure(Math.max(safeA13LoopStart, Number(e.target.value) || safeA13LoopStart))
-                  }
-                  style={{ width: '64px' }}
-                />
-              </label>
-              <button type="button" onClick={setA13LoopStartFromCurrent}>
-                Set A (Current)
-              </button>
-              <button type="button" onClick={setA13LoopEndFromCurrent}>
-                Set B (Current)
-              </button>
-              <span>{a13AbLoopStatus}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-              <span>Playback Performance & Articulation (A13):</span>
-              <label>
-                Transpose {safeA13Transpose > 0 ? `+${safeA13Transpose}` : safeA13Transpose} st:{' '}
-                <input
-                  type="range"
-                  min={-12}
-                  max={12}
-                  step={1}
-                  value={safeA13Transpose}
-                  onChange={(e) => {
-                    const val = Math.max(-12, Math.min(12, Number(e.target.value) || 0));
-                    setA13TransposeSemitones(val);
-                    setA13PerfStatus(`Transpose ${val > 0 ? `+${val}` : val} st`);
-                  }}
-                />
-              </label>
-              <label>
-                Velocity {safeA13VelocityScalePct}%:{' '}
-                <input
-                  type="range"
-                  min={25}
-                  max={150}
-                  step={5}
-                  value={safeA13VelocityScalePct}
-                  onChange={(e) => {
-                    const val = Math.max(25, Math.min(150, Number(e.target.value) || 100));
-                    setA13VelocityScalePct(val);
-                    setA13PerfStatus(`Velocity ${val}%`);
-                  }}
-                />
-              </label>
-              <label>
-                Count-In {safeA13CountInBars} bar(s):{' '}
-                <select
-                  value={safeA13CountInBars}
-                  onChange={(e) => {
-                    const val = Math.max(0, Math.min(4, Number(e.target.value) || 0));
-                    setA13CountInBars(val);
-                    setA13PerfStatus(`Count-In ${val} bar(s)`);
-                  }}
-                >
-                  {[0, 1, 2, 3, 4].map((bars) => (
-                    <option key={bars} value={bars}>
-                      {bars === 0 ? 'Off (0)' : `${bars} Bar${bars > 1 ? 's' : ''}`}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <label>
-                Gate {safeA13GateScalePct}%:{' '}
-                <input
-                  type="range"
-                  min={25}
-                  max={150}
-                  step={5}
-                  value={safeA13GateScalePct}
-                  onChange={(e) => {
-                    const val = Math.max(25, Math.min(150, Number(e.target.value) || 100));
-                    setA13GateScalePct(val);
-                    setA13PerfStatus(`Gate ${val}%`);
-                  }}
-                />
-              </label>
-              <button type="button" onClick={resetA13PerformanceEngine}>
-                Reset Engine
-              </button>
-              <span>{a13PerfStatus}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-              <span>Metronome, Headroom & Transport Step (A13):</span>
-              <label>
-                Metronome {safeA13MetronomeGainPct}%:{' '}
-                <input
-                  type="range"
-                  min={0}
-                  max={150}
-                  step={5}
-                  value={safeA13MetronomeGainPct}
-                  onChange={(e) => setA13MetronomeGainPct(Number(e.target.value))}
-                />
-              </label>
-              <button
-                type="button"
-                aria-pressed={a13DownbeatAccentEnabled}
-                onClick={() => setA13DownbeatAccentEnabled((prev) => !prev)}
-              >
-                {a13DownbeatAccentEnabled ? 'Downbeat Accent: ON' : 'Downbeat Accent: OFF'}
-              </button>
-              <label>
-                Headroom {safeA13HeadroomDb} dB:{' '}
-                <input
-                  type="range"
-                  min={-12}
-                  max={0}
-                  step={1}
-                  value={safeA13HeadroomDb}
-                  onChange={(e) => setA13HeadroomDb(Number(e.target.value))}
-                />
-              </label>
-              <button type="button" onClick={() => stepPlaybackMeasureBy(-1)}>
-                Prev Measure (-1)
-              </button>
-              <button type="button" onClick={() => stepPlaybackMeasureBy(1)}>
-                Next Measure (+1)
-              </button>
-              <button type="button" onClick={recordA13LoopCycle}>
-                Loop Cycles: {safeA13LoopCycles}
-              </button>
-              <button type="button" onClick={resetA13LoopCycles}>
-                Reset Cycles
-              </button>
-              <span>{a13EngineSummary}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-              <span>Tap Tempo, Rate Scale & Voice Focus (A13):</span>
-              <button type="button" onClick={handleA13TapTempo}>
-                Tap Tempo
-              </button>
-              <label>
-                Tempo Scale {safeA13TempoScalePct}%:{' '}
-                <input
-                  type="range"
-                  min={50}
-                  max={150}
-                  step={5}
-                  value={safeA13TempoScalePct}
-                  onChange={(e) => {
-                    const nextScale = Math.max(50, Math.min(150, Number(e.target.value) || 100));
-                    setA13TempoScalePct(nextScale);
-                    setA13TapStatus(`Tempo scale ${nextScale}%`);
-                  }}
-                />
-              </label>
-              <label>
-                Voice Focus:{' '}
-                <select
-                  value={a13VoiceFocusMode}
-                  onChange={(e) => {
-                    const nextMode = e.target.value as A13VoiceFocusMode;
-                    setA13VoiceFocusMode(nextMode);
-                    setA13TapStatus(`Voice focus: ${nextMode}`);
-                  }}
-                >
-                  <option value="all">All Hands</option>
-                  <option value="right-hand">Right Hand</option>
-                  <option value="left-hand">Left Hand</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                aria-pressed={a13LeadInClickEnabled}
-                onClick={() => setA13LeadInClickEnabled((prev) => !prev)}
-              >
-                {a13LeadInClickEnabled ? 'Lead-In Click: ON' : 'Lead-In Click: OFF'}
-              </button>
-              <span>{a13TapStatus}</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-              <span>Humanize, Pedal, Cue Step & Diagnostics (A13):</span>
-              <label>
-                Humanize ±{safeA13HumanizeMs}ms:{' '}
-                <input
-                  type="range"
-                  min={0}
-                  max={35}
-                  step={1}
-                  value={safeA13HumanizeMs}
-                  onChange={(e) => {
-                    const val = Math.max(0, Math.min(35, Number(e.target.value) || 0));
-                    setA13HumanizeMs(val);
-                    setA13DiagnosticsStatus(`Humanize ±${val}ms`);
-                  }}
-                />
-              </label>
-              <label>
-                Damper Pedal:{' '}
-                <select
-                  value={a13DamperPedalMode}
-                  onChange={(e) => {
-                    const mode = e.target.value as A13DamperPedalMode;
-                    setA13DamperPedalMode(mode);
-                    setA13DiagnosticsStatus(`Damper pedal: ${mode}`);
-                  }}
-                >
-                  <option value="auto">Auto</option>
-                  <option value="always-on">Always On</option>
-                  <option value="dry">Dry</option>
-                </select>
-              </label>
-              <button
-                type="button"
-                aria-pressed={a13ReturnToLoopStartOnStop}
-                onClick={() => setA13ReturnToLoopStartOnStop((prev) => !prev)}
-              >
-                {a13ReturnToLoopStartOnStop ? 'Loop Stop -> Start A: ON' : 'Loop Stop -> Start A: OFF'}
-              </button>
-              <button type="button" onClick={() => jumpToAdjacentCue(-1)}>
-                Prev Cue
-              </button>
-              <button type="button" onClick={() => jumpToAdjacentCue(1)}>
-                Next Cue
-              </button>
-              <span>{a13AudioDiagnostics}</span>
-              <span>({a13DiagnosticsStatus})</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-              <span>Output Bus, Pan, Voices & Loop Count-In (A13):</span>
-              <label>
-                Master Gain {safeA13MasterGainPct}%:{' '}
-                <input
-                  type="range"
-                  min={0}
-                  max={150}
-                  step={5}
-                  value={safeA13MasterGainPct}
-                  onChange={(e) => {
-                    const val = Math.max(0, Math.min(150, Number(e.target.value) || 0));
-                    setA13MasterGainPct(val);
-                    setA13OutputBusStatus(`Master gain ${val}%`);
-                  }}
-                />
-              </label>
-              <label>
-                Pan {panLabel}:{' '}
-                <input
-                  type="range"
-                  min={-100}
-                  max={100}
-                  step={5}
-                  value={safeA13StereoPanPct}
-                  onChange={(e) => {
-                    const val = Math.max(-100, Math.min(100, Number(e.target.value) || 0));
-                    setA13StereoPanPct(val);
-                    setA13OutputBusStatus(`Pan set to ${val}`);
-                  }}
-                />
-              </label>
-              <label>
-                Voice Cap:{' '}
-                <select
-                  value={safeA13MaxVoices}
-                  onChange={(e) => {
-                    const val = Math.max(16, Math.min(128, Number(e.target.value) || 64));
-                    setA13MaxVoices(val);
-                    setA13OutputBusStatus(`Max voices: ${val}`);
-                  }}
-                >
-                  {[16, 32, 64, 96, 128].map((cap) => (
-                    <option key={cap} value={cap}>
-                      {cap} Voices
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                type="button"
-                aria-pressed={a13LoopCountInEnabled}
-                onClick={() => {
-                  setA13LoopCountInEnabled((prev) => {
-                    const next = !prev;
-                    setA13OutputBusStatus(`Loop count-in ${next ? 'enabled' : 'disabled'}`);
-                    return next;
-                  });
-                }}
-              >
-                {a13LoopCountInEnabled ? 'Loop Count-In: ON' : 'Loop Count-In: OFF'}
-              </button>
-              <span>{a13OutputBusReadout}</span>
-              <span>({a13OutputBusStatus})</span>
-            </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-              <span>Reverb, Tone, Cycle Limit & Full Engine Reset (A13):</span>
-              <label>
-                Reverb {safeA13ReverbMixPct}%:{' '}
-                <input
-                  type="range"
-                  min={0}
-                  max={100}
-                  step={5}
-                  value={safeA13ReverbMixPct}
-                  onChange={(e) => {
-                    const val = Math.max(0, Math.min(100, Number(e.target.value) || 0));
-                    setA13ReverbMixPct(val);
-                    setA13DspStatus(`Reverb mix ${val}%`);
-                  }}
-                />
-              </label>
-              <label>
-                Tone {safeA13ToneCutoffPct}%:{' '}
-                <input
-                  type="range"
-                  min={10}
-                  max={100}
-                  step={5}
-                  value={safeA13ToneCutoffPct}
-                  onChange={(e) => {
-                    const val = Math.max(10, Math.min(100, Number(e.target.value) || 80));
-                    setA13ToneCutoffPct(val);
-                    setA13DspStatus(`Tone cutoff ${val}%`);
-                  }}
-                />
-              </label>
-              <label>
-                Cycle Limit:{' '}
-                <input
-                  type="number"
-                  min={0}
-                  max={16}
-                  value={safeA13TargetLoopCycles}
-                  onChange={(e) => {
-                    const val = Math.max(0, Math.min(16, Number(e.target.value) || 0));
-                    setA13TargetLoopCycles(val);
-                    setA13DspStatus(val === 0 ? 'Infinite loop cycles' : `Target cycles: ${val}`);
-                  }}
-                  style={{ width: '64px' }}
-                />
-              </label>
-              <button type="button" onClick={resetAllA13PlaybackEngine}>
-                Reset All A13
-              </button>
-              <span>{a13DspTelemetry}</span>
-              <span>({a13DspStatus})</span>
-            </div>
-          </span>
+      <A13PlaybackPanel
+        config={a13Config}
+        loopCycles={a13LoopCycles}
+        abLoopStatus={a13AbLoopStatus}
+        perfStatus={a13PerfStatus}
+        tapStatus={a13TapStatus}
+        diagnosticsStatus={a13DiagnosticsStatus}
+        outputBusStatus={a13OutputBusStatus}
+        dspStatus={a13DspStatus}
+        onPatchConfig={patchA13Config}
+        onToggleMeasureLoop={toggleA13MeasureLoop}
+        onSetLoopStartFromCurrent={setA13LoopStartFromCurrent}
+        onSetLoopEndFromCurrent={setA13LoopEndFromCurrent}
+        onStepMeasureBy={stepPlaybackMeasureBy}
+        onRecordLoopCycle={recordA13LoopCycle}
+        onResetLoopCycles={resetA13LoopCycles}
+        onTapTempo={handleA13TapTempo}
+        onJumpToAdjacentCue={jumpToAdjacentCue}
+        onResetAll={resetAllA13PlaybackEngine}
+      />
+                                                                                              </span>
         </div>
 
         <div className="editor-actions">
