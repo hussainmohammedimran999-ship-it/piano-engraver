@@ -2794,10 +2794,15 @@ const playbackTimersRef = useRef<number[]>([]);
   const stepPlaybackWithPulse = () => {
     setPlaybackBeat((prevBeat) => {
       const nextBeat = prevBeat < effectiveBeatsPerMeasure ? prevBeat + 1 : 1;
-      if (nextBeat === 1) {
-        setPlaybackMeasure((prevMeasure) => prevMeasure + 1);
-      }
+      setPlaybackMeasure((prevMeasure) => {
+        const targetMeasure = nextBeat === 1 ? prevMeasure + 1 : prevMeasure;
+        if (nextBeat === 1) {
+          return targetMeasure;
+        }
+        return prevMeasure;
+      });
       triggerWebAudioPulse(nextBeat);
+      triggerChordPreviewAudition(playbackMeasure, nextBeat);
       return nextBeat;
     });
   };
@@ -2838,7 +2843,7 @@ const playbackTimersRef = useRef<number[]>([]);
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [isPlaying, scaledBeatMs, effectiveBeatsPerMeasure, loopPlayback, safeEndMeasure, safeCountInBars]);
+  }, [isPlaying, scaledBeatMs, effectiveBeatsPerMeasure, loopPlayback, safeEndMeasure, safeCountInBars, chordAuditionEnabled, playbackMeasure]);
 
   const [loopPlayback, setLoopPlayback] = useState<boolean>(true);
   const [playbackEndMeasure, setPlaybackEndMeasure] = useState<number>(8);
@@ -2858,6 +2863,40 @@ const playbackTimersRef = useRef<number[]>([]);
         setCountInBeatsRemaining(0);
       }
       return nextPlaying;
+    });
+  };
+
+  const [chordAuditionEnabled, setChordAuditionEnabled] = useState<boolean>(true);
+  const triggerChordPreviewAudition = (measureNum: number, beatNum: number) => {
+    if (!chordAuditionEnabled || typeof window === "undefined") return;
+    const AudioContextCtor =
+      window.AudioContext ||
+      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!AudioContextCtor) return;
+    if (!audioCtxRef.current) {
+      audioCtxRef.current = new AudioContextCtor();
+    }
+    const ctx = audioCtxRef.current;
+    if (ctx.state === "suspended") {
+      void ctx.resume();
+    }
+    const progressionRoots = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 246.94, 261.63];
+    const rootHz = progressionRoots[(Math.max(1, measureNum) - 1) % progressionRoots.length];
+    const beatOffsets = beatNum === 1 ? [1, 1.25, 1.5] : [1, 1.5];
+    const now = ctx.currentTime;
+    beatOffsets.forEach((ratio, idx) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.value = Number((rootHz * ratio).toFixed(2));
+      const startAt = now + idx * 0.012;
+      const duration = Math.min(0.28, Math.max(0.08, (scaledBeatMs / 1000) * 0.65));
+      gain.gain.setValueAtTime(0.025, startAt);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(startAt);
+      osc.stop(startAt + duration + 0.01);
     });
   };
 
@@ -3625,6 +3664,17 @@ const handleRhythmSearch = () => {
                   ? `Counting in (${countInBeatsRemaining} beats left)`
                   : 'Ready / In-score'}
               </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Audition (A13):</span>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={chordAuditionEnabled}
+                  onChange={(e) => setChordAuditionEnabled(e.target.checked)}
+                />{' '}
+                Chord / Note Preview on Beat
+              </label>
             </div>
           </span>
         </div>
