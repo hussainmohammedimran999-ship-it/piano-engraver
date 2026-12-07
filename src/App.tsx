@@ -2,6 +2,7 @@ import * as Tone from 'tone';
 import { A13PlaybackPanel } from './A13PlaybackPanel';
 import {
   DEFAULT_A13_PLAYBACK_CONFIG,
+  computeA13EffectivePlayback,
   normalizeA13Config,
 } from './a13PlaybackEngine';
 import type { A13PlaybackConfig } from './a13PlaybackEngine';
@@ -3660,6 +3661,13 @@ const playbackTimersRef = useRef<number[]>([]);
     setA13OutputBusStatus('Output Bus Ready');
     setA13DspStatus('Full A13 playback engine reset to defaults');
   };
+
+  const a13PlaybackConfigRef = useRef<A13PlaybackConfig>(DEFAULT_A13_PLAYBACK_CONFIG);
+  const a13EffectivePlayback = computeA13EffectivePlayback(a13Config);
+
+  useEffect(() => {
+    a13PlaybackConfigRef.current = normalizeA13Config(a13Config);
+  }, [a13Config]);
 
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);

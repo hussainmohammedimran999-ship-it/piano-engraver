@@ -117,3 +117,64 @@ export function formatA13DspTelemetry(cfg: A13PlaybackConfig): string {
   const cyclesLabel = norm.targetLoopCycles === 0 ? 'Inf' : `${norm.targetLoopCycles}`;
   return `Rev:${norm.reverbMixPct}% | Tone:${norm.toneCutoffPct}% | TargetCycles:${cyclesLabel} | Gain:${norm.masterGainPct}%`;
 }
+
+export type A13VoiceRole = 'right-hand' | 'left-hand' | 'other';
+
+export interface A13EffectivePlaybackParams {
+  transposeSemitones: number;
+  tempoMultiplier: number;
+  velocityMultiplier: number;
+  gateMultiplier: number;
+  humanizeSeconds: number;
+  masterGainLinear: number;
+  panValue: number;
+  maxVoices: number;
+  reverbSend: number;
+  toneCutoffHz: number;
+  damperPedalMode: A13DamperPedalMode;
+  voiceFocusMode: A13VoiceFocusMode;
+}
+
+export function computeA13EffectivePlayback(cfg: A13PlaybackConfig): A13EffectivePlaybackParams {
+  const norm = normalizeA13Config(cfg);
+  const headroomLinear = Math.pow(10, norm.headroomDb / 20);
+  const masterGainLinear = Math.max(0, Math.min(2.25, (norm.masterGainPct / 100) * headroomLinear));
+  const toneCutoffHz = Math.round(280 + (norm.toneCutoffPct / 100) * 15720);
+
+  return {
+    transposeSemitones: norm.transposeSemitones,
+    tempoMultiplier: norm.tempoScalePct / 100,
+    velocityMultiplier: norm.velocityScalePct / 100,
+    gateMultiplier: norm.gateScalePct / 100,
+    humanizeSeconds: norm.humanizeMs / 1000,
+    masterGainLinear,
+    panValue: Math.max(-1, Math.min(1, norm.stereoPanPct / 100)),
+    maxVoices: norm.maxVoices,
+    reverbSend: Math.max(0, Math.min(1, norm.reverbMixPct / 100)),
+    toneCutoffHz,
+    damperPedalMode: norm.damperPedalMode,
+    voiceFocusMode: norm.voiceFocusMode,
+  };
+}
+
+export function shouldPlayA13Voice(mode: A13VoiceFocusMode, role: A13VoiceRole): boolean {
+  if (mode === 'all') return true;
+  if (mode === 'right-hand') return role !== 'left-hand';
+  return role !== 'right-hand';
+}
+
+export function applyA13NotePitch(midiNote: number, transposeSemitones: number): number {
+  const norm = normalizeA13Config({ ...DEFAULT_A13_PLAYBACK_CONFIG, transposeSemitones });
+  return Math.max(21, Math.min(108, Math.round(midiNote + norm.transposeSemitones)));
+}
+
+export function applyA13NoteVelocity(velocity: number, cfg: A13PlaybackConfig): number {
+  const eff = computeA13EffectivePlayback(cfg);
+  return Math.max(1, Math.min(127, Math.round(velocity * eff.velocityMultiplier)));
+}
+
+export function computeA13EffectiveBpm(baseBpm: number, tempoScalePct: number): number {
+  const norm = normalizeA13Config({ ...DEFAULT_A13_PLAYBACK_CONFIG, tempoScalePct });
+  const scaled = baseBpm * (norm.tempoScalePct / 100);
+  return Math.max(20, Math.min(360, Math.round(scaled * 10) / 10));
+}
