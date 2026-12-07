@@ -2610,6 +2610,17 @@ const playbackTimersRef = useRef<number[]>([]);
     return numeral;
   };
 
+  const instrumentCombinations = [
+    { id: "solo-piano", label: "Solo Piano", instruments: ["Piano (Grand Staff)"] },
+    { id: "piano-violin", label: "Piano + Violin", instruments: ["Piano", "Violin"] },
+    { id: "piano-cello", label: "Piano + Cello", instruments: ["Piano", "Cello"] },
+    { id: "piano-trio", label: "Piano Trio", instruments: ["Piano", "Violin", "Cello"] },
+    { id: "string-quartet", label: "String Quartet", instruments: ["Violin I", "Violin II", "Viola", "Cello"] },
+  ] as const;
+  const [selectedComboId, setSelectedComboId] = useState<string>("solo-piano");
+  const activeCombo =
+    instrumentCombinations.find((c) => c.id === selectedComboId) ?? instrumentCombinations[0];
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -3198,6 +3209,20 @@ const handleRhythmSearch = () => {
         <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Piano Engraver v0.1</h2>
           <span style={{ fontSize: '0.85rem', color: '#4b5563' }}>
             Beat 1 Harmony: <strong>{formatChordWithInversion(beatOneNotes) || (beatOneNotes.length ? beatOneNotes.join(', ') : 'Empty')}</strong>{beatOneNotes.length >= 2 && (<span style={{ marginLeft: '8px', color: '#475569' }}>Roman: <strong>{getRomanNumeral(beatOneNotes, keySignature)}</strong></span>)}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Ensemble (A12.1.1):</span>
+              <select
+                value={selectedComboId}
+                onChange={(e) => setSelectedComboId(e.target.value)}
+              >
+                {instrumentCombinations.map((combo) => (
+                  <option key={combo.id} value={combo.id}>
+                    {combo.label}
+                  </option>
+                ))}
+              </select>
+              <span>{activeCombo.instruments.join(' · ')}</span>
+            </div>
           </span>
         </div>
 
