@@ -3017,6 +3017,12 @@ const playbackTimersRef = useRef<number[]>([]);
   const isTrebleAudible = !muteTrebleVoice && (!anyVoiceSoloed || soloTrebleVoice);
   const isBassAudible = !muteBassVoice && (!anyVoiceSoloed || soloBassVoice);
 
+  const [transposeSemitones, setTransposeSemitones] = useState<number>(0);
+  const safeTransposeSemitones = Math.max(-24, Math.min(24, Math.round(transposeSemitones)));
+  const transposeOctaves = Math.trunc(safeTransposeSemitones / 12);
+  const formattedTransposeLabel =
+    safeTransposeSemitones > 0 ? `+${safeTransposeSemitones} st` : `${safeTransposeSemitones} st`;
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -4006,6 +4012,39 @@ const handleRhythmSearch = () => {
               <span>
                 Active: {isTrebleAudible ? 'Treble' : 'Treble Off'} / {isBassAudible ? 'Bass' : 'Bass Off'}
               </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Transpose / Octave Shift (A13):</span>
+              <label>
+                Pitch {formattedTransposeLabel} ({transposeOctaves >= 0 ? `+${transposeOctaves}` : transposeOctaves} oct):{' '}
+                <input
+                  type="range"
+                  min={-24}
+                  max={24}
+                  value={safeTransposeSemitones}
+                  onChange={(e) => setTransposeSemitones(Number(e.target.value))}
+                />
+              </label>
+              {[
+                { label: '-1 Oct (-12)', delta: -12 },
+                { label: '-1 Semi', delta: -1 },
+                { label: '0 Reset', delta: 0, absolute: true },
+                { label: '+1 Semi', delta: 1 },
+                { label: '+1 Oct (+12)', delta: 12 },
+              ].map((step) => (
+                <button
+                  key={step.label}
+                  type="button"
+                  onClick={() =>
+                    setTransposeSemitones((prev) => {
+                      const next = step.absolute ? step.delta : prev + step.delta;
+                      return Math.max(-24, Math.min(24, Math.round(next)));
+                    })
+                  }
+                >
+                  {step.label}
+                </button>
+              ))}
             </div>
           </span>
         </div>
