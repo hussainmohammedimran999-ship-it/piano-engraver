@@ -6396,6 +6396,17 @@ const handleRhythmSearch = () => {
           >
             Bar 1
           </button>
+          <button
+            type="button"
+            onClick={() => {
+              const lastIdx = Math.max(0, (score?.parts?.[0]?.measures?.length ?? 1) - 1);
+              setActiveMeasure(lastIdx);
+              setRangeStartBar(lastIdx);
+            }}
+            style={{ padding: '2px 7px', borderRadius: '4px', border: '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '11px' }}
+          >
+            Last Bar
+          </button>
           <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 700, color: '#334155' }}>
             Range
             <input
