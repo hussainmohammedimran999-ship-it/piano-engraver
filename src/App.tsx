@@ -5845,378 +5845,418 @@ const handleRhythmSearch = () => {
           ))}
         </div>
         <div className="ribbon-panel" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', padding: '12px', marginBottom: '10px', minHeight: '58px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
-          {activeRibbonTab === 'Home' && <>
-            <button onClick={handleLoadScaleTemplate}>C Scale Template</button>
-            <button onClick={handleLoadAlbertiTemplate}>Alberti Template</button>
-            <button onClick={handleLoadCadenceTemplate}>I–IV–V–I Cadence</button>
-            <button onClick={() => handleTransposeSemitones(-1)}>−1 Semitone</button>
-            <button onClick={() => handleTransposeSemitones(1)}>+1 Semitone</button>
-            <button onClick={() => handleTransposeBarInterval(-7, "down a 5th")}>Bar −5th</button>
-            <button onClick={() => handleTransposeBarInterval(7, "up a 5th")}>Bar +5th</button>
-            <button onClick={handleCopyBar}>Copy Bar</button>
-            <button onClick={handleCutBar}>Cut Bar</button>
-            <button onClick={handlePasteBar}>Paste Bar</button>
-            {[1, 2, 3].map((slot) => <button key={slot} onClick={() => handleSaveSlot(slot)}>Save S{slot}</button>)}
-            {[1, 2, 3].map((slot) => <button key={slot} onClick={() => handleLoadSlot(slot)}>Load S{slot}</button>)}
-          </>}
-          {activeRibbonTab === 'Note Input' && <>
-            {DURATIONS.map((d) => <button key={d.ticks} onClick={() => { setChordStackMode(false); setSelectedDuration(d.ticks); }}
-              style={{ fontWeight: selectedDuration === d.ticks ? 800 : 500, background: selectedDuration === d.ticks ? '#dbeafe' : '#fff' }}>{d.label}</button>)}
-            <button onClick={handleAddRest}>＋ Add Rest</button>
-            <button onClick={() => handleShiftLastNoteSemitone(-1)}>Last Note −1st</button>
-            <button onClick={() => handleShiftLastNoteSemitone(1)}>Last Note +1st</button>
-            <button onClick={() => handleShiftLastNoteOctave(-1)}>Last Note −8va</button>
-            <button onClick={() => handleShiftLastNoteOctave(1)}>Last Note +8va</button>
-            <button onClick={() => handleSetLastEventDuration(480)}>Last: Eighth</button>
-            <button onClick={() => handleSetLastEventDuration(960)}>Last: Quarter</button>
-            <button onClick={() => handleSetLastEventDuration(1920)}>Last: Half</button>
-            <button onClick={() => handleSetLastEventDuration(3840)}>Last: Whole</button>
-            <button onClick={() => handleScaleLastDuration(0.5)}>Halve Last Duration</button>
-            <button onClick={() => handleScaleLastDuration(2)}>Double Last Duration</button>
-            <button onClick={handleDuplicateLastEvent}>Duplicate Last Note</button>
-            <button onClick={handlePopLastEvent}>Remove Last Note</button>
-          </>}
-          {activeRibbonTab === 'Notations' && <>
-            {(['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const).map((dyn) => {
-              const active = (measureMarkings[rangeStartBar]?.dynamic ?? selectedDynamic) === dyn;
-              return (
-                <button
-                  key={dyn}
-                  type="button"
-                  onClick={() => applyMeasureDynamic(dyn)}
-                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {dyn}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={toggleMeasurePedal}
-              style={measureMarkings[rangeStartBar]?.pedal ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-            >
-              Pedal
-            </button>
-            {(['una corda', 'tre corde', 'sostenuto', '8va', '8vb'] as const).map((pm) => {
-              const active = measureMarkings[rangeStartBar]?.pianoMarking === pm;
-              return (
-                <button
-                  key={pm}
-                  type="button"
-                  onClick={() => setMeasurePianoMarking(active ? undefined : pm)}
-                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {pm}
-                </button>
-              );
-            })}
-            {(['start', 'end'] as const).map((rep) => {
-              const active = measureMarkings[rangeStartBar]?.repeat === rep;
-              return (
-                <button
-                  key={`rep-${rep}`}
-                  type="button"
-                  onClick={() => setMeasureRepeat(active ? undefined : rep)}
-                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {rep === 'start' ? 'Repeat |:' : 'Repeat :|'}
-                </button>
-              );
-            })}
-            {(['1.', '2.'] as const).map((endNum) => {
-              const active = measureMarkings[rangeStartBar]?.ending === endNum;
-              return (
-                <button
-                  key={`end-${endNum}`}
-                  type="button"
-                  onClick={() => setMeasureEnding(active ? undefined : endNum)}
-                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {`Ending ${endNum}`}
-                </button>
-              );
-            })}
-            {(['D.C.', 'D.S.', 'Coda', 'Fine'] as const).map((nav) => {
-              const active = measureMarkings[rangeStartBar]?.navigation === nav;
-              return (
-                <button
-                  key={`nav-${nav}`}
-                  type="button"
-                  onClick={() => setMeasureNavigation(active ? undefined : nav)}
-                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {nav}
-                </button>
-              );
-            })}
-            <button type="button" onClick={() => adjustMeasurePlacementOffset(-6)}>
-              Lane Up (-6px)
-            </button>
-            <button type="button" onClick={() => adjustMeasurePlacementOffset(6)}>
-              Lane Down (+6px)
-            </button>
-            <button
-              type="button"
-              onClick={() => adjustMeasurePlacementOffset(0)}
-              style={(measureMarkings[rangeStartBar]?.placementOffset ?? 0) !== 0 ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-            >
-              {`Reset Lane (${measureMarkings[rangeStartBar]?.placementOffset ?? 0}px)`}
-            </button>
-            {(['dolce', 'espressivo', 'cantabile', 'leggiero'] as const).map((expr) => {
-              const active = measureMarkings[rangeStartBar]?.expression === expr;
-              return (
-                <button
-                  key={expr}
-                  type="button"
-                  onClick={() => setMeasureExpression(active ? undefined : expr)}
-                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {expr}
-                </button>
-              );
-            })}
-            {(['none', 'staccato', 'accent', 'tenuto'] as const).map((art) =>
-              <button key={art} onClick={() => toggleLastEventModifier('articulation', art)}>
-                {art === 'none' ? 'Plain' : art}
-              </button>)}
-            <button onClick={() => toggleLastEventModifier('tie')}>Tie</button>
-            <button type="button" onClick={() => toggleLastEventModifier('slur')}>Slur</button>
-            <button type="button" onClick={() => toggleLastEventModifier('beam')}>Beam</button>
-            {(['trill', 'mordent', 'turn', 'tremolo'] as const).map((orn) => (
-              <button key={orn} type="button" onClick={() => toggleLastEventOrnament(orn)}>
-                {orn}
-              </button>
-            ))}
-            <button onClick={() => handleCycleLastNoteAccidental(-1)}>♭ Lower</button>
-            <button onClick={() => handleCycleLastNoteAccidental(1)}>♯ Raise</button>
-            <button
-              type="button"
-              onClick={() =>
-                setActiveArticulation((prev) =>
-                  prev === 'none'
-                    ? 'staccato'
-                    : prev === 'staccato'
-                    ? 'accent'
-                    : prev === 'accent'
-                    ? 'tenuto'
-                    : 'none'
-                )
-              }
-              style={{
-                background: activeArticulation !== 'none' ? '#ede9fe' : '#fff',
-                fontWeight: 600,
-              }}
-            >
-              {`Artic: ${activeArticulation}`}
-            </button>
-            <button
-              type="button"
-              onClick={() => setTieNextNote((t) => !t)}
-              style={{
-                background: tieNextNote ? '#dcfce7' : '#fff',
-                fontWeight: 600,
-              }}
-            >
-              {tieNextNote ? 'Tie: ON' : 'Tie: OFF'}
-            </button>
-            <button onClick={handleCycleBarDynamic}>Cycle Dynamic</button>
-            <span
-              style={{
-                padding: '5px 10px',
-                borderRadius: '6px',
-                background: '#eef2ff',
-                border: '1px solid #c7d2fe',
-                color: '#1e1b4b',
-                fontSize: '0.85rem',
-                fontWeight: 600,
-              }}
-            >
-              {`New notes: Artic = ${activeArticulation} · Tie = ${tieNextNote ? 'ON' : 'OFF'}`}
-            </span>
-          </>}
-          {activeRibbonTab === 'Measures' && <>
-            {(['treble', 'bass', 'alto', 'tenor', 'treble-8va', 'bass-8vb'] as const).map((clef) => {
-              const currentClef =
-                score?.parts?.[0]?.staves?.find((s: any) => s.index === activeStaff)?.clef ??
-                (activeStaff === 0 ? 'treble' : 'bass');
-              const active = currentClef === clef;
-              return (
-                <button
-                  key={clef}
-                  type="button"
-                  onClick={() => setActiveStaffClef(clef)}
-                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {`Clef: ${clef}`}
-                </button>
-              );
-            })}
-            <button type="button" onClick={addStaff}>
-              + Add Staff
-            </button>
-            <button type="button" onClick={removeActiveStaff}>
-              - Remove Staff
-            </button>
-            {INSTRUMENT_DEFINITIONS.map((inst) => {
-              const active = (score?.parts?.[0]?.instrument ?? 'grand-piano') === inst.id;
-              return (
-                <button
-                  key={inst.id}
-                  type="button"
-                  onClick={() => setPartInstrument(inst.id)}
-                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {`${inst.label} (${inst.rangeLabel})`}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={applyGrandStaffSetup}
-              style={
-                score?.parts?.[0]?.grandStaff && (score?.parts?.[0]?.staves?.length ?? 0) >= 2
-                  ? { fontWeight: 700, outline: '2px solid #2563eb' }
-                  : undefined
-              }
-            >
-              Grand Staff (Treble + Bass)
-            </button>
-            <input
-              type="text"
-              aria-label="Active staff name"
-              placeholder={`Staff ${activeStaff + 1} name`}
-              value={
-                score?.parts?.[0]?.staves?.find((s: any) => s.index === activeStaff)?.name ??
-                score?.parts?.[0]?.staves?.[activeStaff]?.name ??
-                ''
-              }
-              onChange={(e) => setActiveStaffName(e.target.value)}
-              style={{ width: '130px', padding: '4px 6px' }}
-            />
-            <input
-              type="text"
-              aria-label="Staff group name"
-              placeholder="Group label"
-              value={score?.parts?.[0]?.groupName ?? ''}
-              onChange={(e) => setStaffGroupLabel(e.target.value)}
-              style={{ width: '120px', padding: '4px 6px' }}
-            />
-            {(['brace', 'bracket', 'line', 'none'] as const).map((br) => {
-              const currentBracket =
-                score?.parts?.[0]?.staves?.find((s: any) => s.index === activeStaff)?.bracket ??
-                score?.parts?.[0]?.staves?.[activeStaff]?.bracket ??
-                'brace';
-              const active = currentBracket === br;
-              return (
-                <button
-                  key={`br-${br}`}
-                  type="button"
-                  onClick={() => setStaffBracketStyle(br)}
-                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {`Bracket: ${br}`}
-                </button>
-              );
-            })}
-            {TRANSPOSING_PROFILES.map((tp) => {
-              const active = (score?.parts?.[0]?.transpositionId ?? 'concert') === tp.id;
-              return (
-                <button
-                  key={`tp-${tp.id}`}
-                  type="button"
-                  onClick={() => setPartTransposition(tp.id)}
-                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {tp.label}
-                </button>
-              );
-            })}
-            <button
-              type="button"
-              onClick={() =>
-                applyInstrumentChangeAtBar(score?.parts?.[0]?.instrument ?? 'grand-piano')
-              }
-            >
-              {`Change Instrument @ Bar ${rangeStartBar + 1}`}
-            </button>
-            <button type="button" onClick={appendMeasure}>
-              + Add Measure
-            </button>
-            <button type="button" onClick={insertMeasureBeforeActive}>
-              + Insert Measure
-            </button>
-            <button type="button" onClick={deleteActiveMeasure}>
-              - Delete Measure
-            </button>
-            {TIME_SIGNATURE_PRESETS.map((ts) => {
-              const curMeasure = score?.parts?.[0]?.measures?.[rangeStartBar];
-              const isActive =
-                curMeasure?.timeSignature?.beats === ts.beats &&
-                curMeasure?.timeSignature?.beatType === ts.beatType;
-              return (
-                <button
-                  key={`ts-${ts.id}`}
-                  type="button"
-                  onClick={() => applyTimeSignaturePreset(ts.id)}
-                  style={isActive ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {`Time ${ts.label}`}
-                </button>
-              );
-            })}
-            {(['2+2', '3+1', '3+3', '2+2+2', '3+2', '2+3'] as const).map((grp) => {
-              const curGrouping = score?.parts?.[0]?.measures?.[rangeStartBar]?.beatGrouping ?? '2+2';
-              return (
-                <button
-                  key={`grp-${grp}`}
-                  type="button"
-                  onClick={() => setMeasureBeatGrouping(grp)}
-                  style={curGrouping === grp ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
-                >
-                  {`Group ${grp}`}
-                </button>
-              );
-            })}
-            <button type="button" onClick={validateMeasureRhythm}>
-              Validate Rhythm
-            </button>
-            {TUPLET_PRESETS.map((tp) => (
+          {activeRibbonTab === 'Home' && <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', width: '100%' }}>
+              <div role="group" aria-label="Score Templates" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Templates</span>
+                <button onClick={handleLoadScaleTemplate}>C Scale Template</button>
+                <button onClick={handleLoadAlbertiTemplate}>Alberti Template</button>
+                <button onClick={handleLoadCadenceTemplate}>I–IV–V–I Cadence</button>
+              </div>
+              <div role="group" aria-label="Transposition" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Transpose</span>
+                <button onClick={() => handleTransposeSemitones(-1)}>−1 Semitone</button>
+                <button onClick={() => handleTransposeSemitones(1)}>+1 Semitone</button>
+                <button onClick={() => handleTransposeBarInterval(-7, "down a 5th")}>Bar −5th</button>
+                <button onClick={() => handleTransposeBarInterval(7, "up a 5th")}>Bar +5th</button>
+              </div>
+            </div>
+            <div role="group" aria-label="Clipboard and Slots" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Clipboard &amp; Slots</span>
+              <button onClick={handleCopyBar}>Copy Bar</button>
+              <button onClick={handleCutBar}>Cut Bar</button>
+              <button onClick={handlePasteBar}>Paste Bar</button>
+              {[1, 2, 3].map((slot) => <button key={slot} onClick={() => handleSaveSlot(slot)}>Save S{slot}</button>)}
+              {[1, 2, 3].map((slot) => <button key={slot} onClick={() => handleLoadSlot(slot)}>Load S{slot}</button>)}
+            </div>
+          </div>}
+          {activeRibbonTab === 'Note Input' && <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+            <div role="group" aria-label="Note Durations and Rests" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Durations &amp; Rests</span>
+              {DURATIONS.map((d) => <button key={d.ticks} onClick={() => { setChordStackMode(false); setSelectedDuration(d.ticks); }}
+                style={{ fontWeight: selectedDuration === d.ticks ? 800 : 500, background: selectedDuration === d.ticks ? '#dbeafe' : '#fff' }}>{d.label}</button>)}
+              <button onClick={handleAddRest}>＋ Add Rest</button>
+            </div>
+            <div role="group" aria-label="Last Event Pitch and Duration" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Last Note Edit</span>
+              <button onClick={() => handleShiftLastNoteSemitone(-1)}>Last Note −1st</button>
+              <button onClick={() => handleShiftLastNoteSemitone(1)}>Last Note +1st</button>
+              <button onClick={() => handleShiftLastNoteOctave(-1)}>Last Note −8va</button>
+              <button onClick={() => handleShiftLastNoteOctave(1)}>Last Note +8va</button>
+              <button onClick={() => handleSetLastEventDuration(480)}>Last: Eighth</button>
+              <button onClick={() => handleSetLastEventDuration(960)}>Last: Quarter</button>
+              <button onClick={() => handleSetLastEventDuration(1920)}>Last: Half</button>
+              <button onClick={() => handleSetLastEventDuration(3840)}>Last: Whole</button>
+              <button onClick={() => handleScaleLastDuration(0.5)}>Halve Last Duration</button>
+              <button onClick={() => handleScaleLastDuration(2)}>Double Last Duration</button>
+              <button onClick={handleDuplicateLastEvent}>Duplicate Last Note</button>
+              <button onClick={handlePopLastEvent}>Remove Last Note</button>
+            </div>
+          </div>}
+          {activeRibbonTab === 'Notations' && <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+            <div role="group" aria-label="Dynamics and Pedal" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Dynamics &amp; Pedal</span>
+              {(['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const).map((dyn) => {
+                const active = (measureMarkings[rangeStartBar]?.dynamic ?? selectedDynamic) === dyn;
+                return (
+                  <button
+                    key={dyn}
+                    type="button"
+                    onClick={() => applyMeasureDynamic(dyn)}
+                    style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {dyn}
+                  </button>
+                );
+              })}
               <button
-                key={`tup-${tp.id}`}
                 type="button"
-                onClick={() => applyTupletToActiveMeasure(tp.id)}
+                onClick={toggleMeasurePedal}
+                style={measureMarkings[rangeStartBar]?.pedal ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
               >
-                {`+ ${tp.label}`}
+                Pedal
               </button>
-            ))}
-            {PICKUP_PRESETS.map((pk) => {
-              const curMeasure = score?.parts?.[0]?.measures?.[rangeStartBar];
-              const isActive =
-                Boolean(curMeasure?.isPickup) &&
-                curMeasure?.pickupBeats === pk.beats &&
-                curMeasure?.pickupBeatType === pk.beatType;
-              return (
+              {(['una corda', 'tre corde', 'sostenuto', '8va', '8vb'] as const).map((pm) => {
+                const active = measureMarkings[rangeStartBar]?.pianoMarking === pm;
+                return (
+                  <button
+                    key={pm}
+                    type="button"
+                    onClick={() => setMeasurePianoMarking(active ? undefined : pm)}
+                    style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {pm}
+                  </button>
+                );
+              })}
+              <button onClick={handleCycleBarDynamic}>Cycle Dynamic</button>
+            </div>
+            <div role="group" aria-label="Repeats, Navigation, and Expression" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Repeats &amp; Expression</span>
+              {(['start', 'end'] as const).map((rep) => {
+                const active = measureMarkings[rangeStartBar]?.repeat === rep;
+                return (
+                  <button
+                    key={`rep-${rep}`}
+                    type="button"
+                    onClick={() => setMeasureRepeat(active ? undefined : rep)}
+                    style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {rep === 'start' ? 'Repeat |:' : 'Repeat :|'}
+                  </button>
+                );
+              })}
+              {(['1.', '2.'] as const).map((endNum) => {
+                const active = measureMarkings[rangeStartBar]?.ending === endNum;
+                return (
+                  <button
+                    key={`end-${endNum}`}
+                    type="button"
+                    onClick={() => setMeasureEnding(active ? undefined : endNum)}
+                    style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {`Ending ${endNum}`}
+                  </button>
+                );
+              })}
+              {(['D.C.', 'D.S.', 'Coda', 'Fine'] as const).map((nav) => {
+                const active = measureMarkings[rangeStartBar]?.navigation === nav;
+                return (
+                  <button
+                    key={`nav-${nav}`}
+                    type="button"
+                    onClick={() => setMeasureNavigation(active ? undefined : nav)}
+                    style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {nav}
+                  </button>
+                );
+              })}
+              {(['dolce', 'espressivo', 'cantabile', 'leggiero'] as const).map((expr) => {
+                const active = measureMarkings[rangeStartBar]?.expression === expr;
+                return (
+                  <button
+                    key={expr}
+                    type="button"
+                    onClick={() => setMeasureExpression(active ? undefined : expr)}
+                    style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {expr}
+                  </button>
+                );
+              })}
+              <button type="button" onClick={() => adjustMeasurePlacementOffset(-6)}>
+                Lane Up (-6px)
+              </button>
+              <button type="button" onClick={() => adjustMeasurePlacementOffset(6)}>
+                Lane Down (+6px)
+              </button>
+              <button
+                type="button"
+                onClick={() => adjustMeasurePlacementOffset(0)}
+                style={(measureMarkings[rangeStartBar]?.placementOffset ?? 0) !== 0 ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+              >
+                {`Reset Lane (${measureMarkings[rangeStartBar]?.placementOffset ?? 0}px)`}
+              </button>
+            </div>
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', width: '100%' }}>
+              <div role="group" aria-label="Articulations and Ties" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Articulations &amp; Ties</span>
+                {(['none', 'staccato', 'accent', 'tenuto'] as const).map((art) =>
+                  <button key={art} onClick={() => toggleLastEventModifier('articulation', art)}>
+                    {art === 'none' ? 'Plain' : art}
+                  </button>)}
+                <button onClick={() => toggleLastEventModifier('tie')}>Tie</button>
+                <button type="button" onClick={() => toggleLastEventModifier('slur')}>Slur</button>
+                <button type="button" onClick={() => toggleLastEventModifier('beam')}>Beam</button>
                 <button
-                  key={`pk-${pk.id}`}
                   type="button"
-                  onClick={() => applyPickupMeasure(pk.id)}
-                  style={isActive ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  onClick={() =>
+                    setActiveArticulation((prev) =>
+                      prev === 'none'
+                        ? 'staccato'
+                        : prev === 'staccato'
+                        ? 'accent'
+                        : prev === 'accent'
+                        ? 'tenuto'
+                        : 'none'
+                    )
+                  }
+                  style={{
+                    background: activeArticulation !== 'none' ? '#ede9fe' : '#fff',
+                    fontWeight: 600,
+                  }}
                 >
-                  {pk.label}
+                  {`Artic: ${activeArticulation}`}
                 </button>
-              );
-            })}
-            <button onClick={handlePrevBar}>◀ Previous Bar</button>
-            <button onClick={handleNextBar}>Next Bar ▶</button>
-            <button onClick={handleInsertMeasureAfter}>＋ Insert Bar</button>
-            <button onClick={handleDuplicateBar}>Duplicate Bar</button>
-            <button onClick={handleMoveBar.bind(null, -1)}>Move Bar ◀</button>
-            <button onClick={handleMoveBar.bind(null, 1)}>Move Bar ▶</button>
-            <button type="button" onClick={handleClearCurrentBar}>Clear Bar</button>
-            <button onClick={handleDeleteMeasure}>Delete Bar</button>
-            <button onClick={handleSwapBarStaves}>Swap Staves</button>
-            <button onClick={() => setAutoAdvanceBar(v => !v)}>Auto Advance: {autoAdvanceBar ? 'ON' : 'OFF'}</button>
-          </>}
+                <button
+                  type="button"
+                  onClick={() => setTieNextNote((t) => !t)}
+                  style={{
+                    background: tieNextNote ? '#dcfce7' : '#fff',
+                    fontWeight: 600,
+                  }}
+                >
+                  {tieNextNote ? 'Tie: ON' : 'Tie: OFF'}
+                </button>
+                <span
+                  style={{
+                    padding: '4px 9px',
+                    borderRadius: '6px',
+                    background: '#eef2ff',
+                    border: '1px solid #c7d2fe',
+                    color: '#1e1b4b',
+                    fontSize: '0.82rem',
+                    fontWeight: 600,
+                  }}
+                >
+                  {`New notes: Artic = ${activeArticulation} · Tie = ${tieNextNote ? 'ON' : 'OFF'}`}
+                </span>
+              </div>
+              <div role="group" aria-label="Ornaments and Accidentals" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Ornaments &amp; Accidentals</span>
+                {(['trill', 'mordent', 'turn', 'tremolo'] as const).map((orn) => (
+                  <button key={orn} type="button" onClick={() => toggleLastEventOrnament(orn)}>
+                    {orn}
+                  </button>
+                ))}
+                <button onClick={() => handleCycleLastNoteAccidental(-1)}>♭ Lower</button>
+                <button onClick={() => handleCycleLastNoteAccidental(1)}>♯ Raise</button>
+              </div>
+            </div>
+          </div>}
+          {activeRibbonTab === 'Measures' && <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+            <div role="group" aria-label="Staves, Clefs, and Instruments" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Staves &amp; Clefs</span>
+              {(['treble', 'bass', 'alto', 'tenor', 'treble-8va', 'bass-8vb'] as const).map((clef) => {
+                const currentClef =
+                  score?.parts?.[0]?.staves?.find((s: any) => s.index === activeStaff)?.clef ??
+                  (activeStaff === 0 ? 'treble' : 'bass');
+                const active = currentClef === clef;
+                return (
+                  <button
+                    key={clef}
+                    type="button"
+                    onClick={() => setActiveStaffClef(clef)}
+                    style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {`Clef: ${clef}`}
+                  </button>
+                );
+              })}
+              <button type="button" onClick={addStaff}>
+                + Add Staff
+              </button>
+              <button type="button" onClick={removeActiveStaff}>
+                - Remove Staff
+              </button>
+              {INSTRUMENT_DEFINITIONS.map((inst) => {
+                const active = (score?.parts?.[0]?.instrument ?? 'grand-piano') === inst.id;
+                return (
+                  <button
+                    key={inst.id}
+                    type="button"
+                    onClick={() => setPartInstrument(inst.id)}
+                    style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {`${inst.label} (${inst.rangeLabel})`}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={applyGrandStaffSetup}
+                style={
+                  score?.parts?.[0]?.grandStaff && (score?.parts?.[0]?.staves?.length ?? 0) >= 2
+                    ? { fontWeight: 700, outline: '2px solid #2563eb' }
+                    : undefined
+                }
+              >
+                Grand Staff (Treble + Bass)
+              </button>
+              <input
+                type="text"
+                aria-label="Active staff name"
+                placeholder={`Staff ${activeStaff + 1} name`}
+                value={
+                  score?.parts?.[0]?.staves?.find((s: any) => s.index === activeStaff)?.name ??
+                  score?.parts?.[0]?.staves?.[activeStaff]?.name ??
+                  ''
+                }
+                onChange={(e) => setActiveStaffName(e.target.value)}
+                style={{ width: '130px', padding: '4px 6px' }}
+              />
+              <input
+                type="text"
+                aria-label="Staff group name"
+                placeholder="Group label"
+                value={score?.parts?.[0]?.groupName ?? ''}
+                onChange={(e) => setStaffGroupLabel(e.target.value)}
+                style={{ width: '120px', padding: '4px 6px' }}
+              />
+              {(['brace', 'bracket', 'line', 'none'] as const).map((br) => {
+                const currentBracket =
+                  score?.parts?.[0]?.staves?.find((s: any) => s.index === activeStaff)?.bracket ??
+                  score?.parts?.[0]?.staves?.[activeStaff]?.bracket ??
+                  'brace';
+                const active = currentBracket === br;
+                return (
+                  <button
+                    key={`br-${br}`}
+                    type="button"
+                    onClick={() => setStaffBracketStyle(br)}
+                    style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {`Bracket: ${br}`}
+                  </button>
+                );
+              })}
+              {TRANSPOSING_PROFILES.map((tp) => {
+                const active = (score?.parts?.[0]?.transpositionId ?? 'concert') === tp.id;
+                return (
+                  <button
+                    key={`tp-${tp.id}`}
+                    type="button"
+                    onClick={() => setPartTransposition(tp.id)}
+                    style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {tp.label}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() =>
+                  applyInstrumentChangeAtBar(score?.parts?.[0]?.instrument ?? 'grand-piano')
+                }
+              >
+                {`Change Instrument @ Bar ${rangeStartBar + 1}`}
+              </button>
+            </div>
+            <div role="group" aria-label="Meter, Tuplets, and Pickups" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Meter &amp; Tuplets</span>
+              <button type="button" onClick={appendMeasure}>
+                + Add Measure
+              </button>
+              <button type="button" onClick={insertMeasureBeforeActive}>
+                + Insert Measure
+              </button>
+              <button type="button" onClick={deleteActiveMeasure}>
+                - Delete Measure
+              </button>
+              {TIME_SIGNATURE_PRESETS.map((ts) => {
+                const curMeasure = score?.parts?.[0]?.measures?.[rangeStartBar];
+                const isActive =
+                  curMeasure?.timeSignature?.beats === ts.beats &&
+                  curMeasure?.timeSignature?.beatType === ts.beatType;
+                return (
+                  <button
+                    key={`ts-${ts.id}`}
+                    type="button"
+                    onClick={() => applyTimeSignaturePreset(ts.id)}
+                    style={isActive ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {`Time ${ts.label}`}
+                  </button>
+                );
+              })}
+              {(['2+2', '3+1', '3+3', '2+2+2', '3+2', '2+3'] as const).map((grp) => {
+                const curGrouping = score?.parts?.[0]?.measures?.[rangeStartBar]?.beatGrouping ?? '2+2';
+                return (
+                  <button
+                    key={`grp-${grp}`}
+                    type="button"
+                    onClick={() => setMeasureBeatGrouping(grp)}
+                    style={curGrouping === grp ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {`Group ${grp}`}
+                  </button>
+                );
+              })}
+              <button type="button" onClick={validateMeasureRhythm}>
+                Validate Rhythm
+              </button>
+              {TUPLET_PRESETS.map((tp) => (
+                <button
+                  key={`tup-${tp.id}`}
+                  type="button"
+                  onClick={() => applyTupletToActiveMeasure(tp.id)}
+                >
+                  {`+ ${tp.label}`}
+                </button>
+              ))}
+              {PICKUP_PRESETS.map((pk) => {
+                const curMeasure = score?.parts?.[0]?.measures?.[rangeStartBar];
+                const isActive =
+                  Boolean(curMeasure?.isPickup) &&
+                  curMeasure?.pickupBeats === pk.beats &&
+                  curMeasure?.pickupBeatType === pk.beatType;
+                return (
+                  <button
+                    key={`pk-${pk.id}`}
+                    type="button"
+                    onClick={() => applyPickupMeasure(pk.id)}
+                    style={isActive ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                  >
+                    {pk.label}
+                  </button>
+                );
+              })}
+            </div>
+            <div role="group" aria-label="Bar Navigation and Editing" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Bar Navigation &amp; Edit</span>
+              <button onClick={handlePrevBar}>◀ Previous Bar</button>
+              <button onClick={handleNextBar}>Next Bar ▶</button>
+              <button onClick={handleInsertMeasureAfter}>＋ Insert Bar</button>
+              <button onClick={handleDuplicateBar}>Duplicate Bar</button>
+              <button onClick={handleMoveBar.bind(null, -1)}>Move Bar ◀</button>
+              <button onClick={handleMoveBar.bind(null, 1)}>Move Bar ▶</button>
+              <button type="button" onClick={handleClearCurrentBar}>Clear Bar</button>
+              <button onClick={handleDeleteMeasure}>Delete Bar</button>
+              <button onClick={handleSwapBarStaves}>Swap Staves</button>
+              <button onClick={() => setAutoAdvanceBar(v => !v)}>Auto Advance: {autoAdvanceBar ? 'ON' : 'OFF'}</button>
+            </div>
+          </div>}
           {activeRibbonTab === 'Chords' && <>
             <button onClick={() => handleInsertChordPreset('maj')}>＋ Major</button>
             <button onClick={() => handleInsertChordPreset('min')}>＋ Minor</button>
