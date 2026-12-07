@@ -2843,7 +2843,7 @@ const playbackTimersRef = useRef<number[]>([]);
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [isPlaying, scaledBeatMs, effectiveBeatsPerMeasure, loopPlayback, safeEndMeasure, safeCountInBars, chordAuditionEnabled, playbackMeasure]);
+  }, [isPlaying, scaledBeatMs, effectiveBeatsPerMeasure, loopPlayback, safeEndMeasure, safeCountInBars, chordAuditionEnabled, playbackMeasure, safeTrebleGain, safeBassGain]);
 
   const [loopPlayback, setLoopPlayback] = useState<boolean>(true);
   const [playbackEndMeasure, setPlaybackEndMeasure] = useState<number>(8);
@@ -2882,23 +2882,42 @@ const playbackTimersRef = useRef<number[]>([]);
     }
     const progressionRoots = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 246.94, 261.63];
     const rootHz = progressionRoots[(Math.max(1, measureNum) - 1) % progressionRoots.length];
-    const beatOffsets = beatNum === 1 ? [1, 1.25, 1.5] : [1, 1.5];
     const now = ctx.currentTime;
-    beatOffsets.forEach((ratio, idx) => {
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = "triangle";
-      osc.frequency.value = Number((rootHz * ratio).toFixed(2));
-      const startAt = now + idx * 0.012;
-      const duration = Math.min(0.28, Math.max(0.08, (scaledBeatMs / 1000) * 0.65));
-      gain.gain.setValueAtTime(0.025, startAt);
-      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.start(startAt);
-      osc.stop(startAt + duration + 0.01);
-    });
+    const duration = Math.min(0.28, Math.max(0.08, (scaledBeatMs / 1000) * 0.65));
+    if (safeBassGain > 0) {
+      const bassOsc = ctx.createOscillator();
+      const bassGain = ctx.createGain();
+      bassOsc.type = "sine";
+      bassOsc.frequency.value = Number((rootHz * 0.5).toFixed(2));
+      bassGain.gain.setValueAtTime(0.035 * safeBassGain, now);
+      bassGain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+      bassOsc.connect(bassGain);
+      bassGain.connect(ctx.destination);
+      bassOsc.start(now);
+      bassOsc.stop(now + duration + 0.01);
+    }
+    if (safeTrebleGain > 0) {
+      const trebleOffsets = beatNum === 1 ? [1, 1.25, 1.5] : [1.25, 1.5];
+      trebleOffsets.forEach((ratio, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "triangle";
+        osc.frequency.value = Number((rootHz * ratio).toFixed(2));
+        const startAt = now + idx * 0.012;
+        gain.gain.setValueAtTime(0.024 * safeTrebleGain, startAt);
+        gain.gain.exponentialRampToValueAtTime(0.0001, startAt + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(startAt);
+        osc.stop(startAt + duration + 0.01);
+      });
+    }
   };
+
+  const [trebleAuditionPct, setTrebleAuditionPct] = useState<number>(80);
+  const [bassAuditionPct, setBassAuditionPct] = useState<number>(80);
+  const safeTrebleGain = Math.max(0, Math.min(100, trebleAuditionPct)) / 100;
+  const safeBassGain = Math.max(0, Math.min(100, bassAuditionPct)) / 100;
 
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
@@ -3674,6 +3693,29 @@ const handleRhythmSearch = () => {
                   onChange={(e) => setChordAuditionEnabled(e.target.checked)}
                 />{' '}
                 Chord / Note Preview on Beat
+              </label>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Balance (A13):</span>
+              <label>
+                Treble {Math.round(safeTrebleGain * 100)}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={trebleAuditionPct}
+                  onChange={(e) => setTrebleAuditionPct(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Bass {Math.round(safeBassGain * 100)}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={bassAuditionPct}
+                  onChange={(e) => setBassAuditionPct(Number(e.target.value))}
+                />
               </label>
             </div>
           </span>
