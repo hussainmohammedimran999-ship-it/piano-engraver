@@ -2810,7 +2810,16 @@ const playbackTimersRef = useRef<number[]>([]);
       setPlaybackBeat((prevBeat) => {
         const nextBeat = prevBeat < effectiveBeatsPerMeasure ? prevBeat + 1 : 1;
         if (nextBeat === 1) {
-          setPlaybackMeasure((prevMeasure) => prevMeasure + 1);
+          setPlaybackMeasure((prevMeasure) => {
+            if (prevMeasure >= safeEndMeasure) {
+              if (loopPlayback) {
+                return 1;
+              }
+              setIsPlaying(false);
+              return safeEndMeasure;
+            }
+            return prevMeasure + 1;
+          });
         }
         triggerWebAudioPulse(nextBeat);
         return nextBeat;
@@ -2819,7 +2828,11 @@ const playbackTimersRef = useRef<number[]>([]);
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [isPlaying, scaledBeatMs, effectiveBeatsPerMeasure]);
+  }, [isPlaying, scaledBeatMs, effectiveBeatsPerMeasure, loopPlayback, safeEndMeasure]);
+
+  const [loopPlayback, setLoopPlayback] = useState<boolean>(true);
+  const [playbackEndMeasure, setPlaybackEndMeasure] = useState<number>(8);
+  const safeEndMeasure = Math.max(1, Math.min(256, playbackEndMeasure || 8));
 
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
@@ -3544,6 +3557,28 @@ const handleRhythmSearch = () => {
               <span>
                 {effectiveBeatsPerMeasure}/{safeBeatUnit} · {scaledBeatMs} ms/beat
               </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Bounds (A13):</span>
+              <label>
+                End Measure:{' '}
+                <input
+                  type="number"
+                  min={1}
+                  max={256}
+                  value={playbackEndMeasure}
+                  onChange={(e) => setPlaybackEndMeasure(Number(e.target.value) || 8)}
+                  style={{ width: '64px' }}
+                />
+              </label>
+              <label>
+                <input
+                  type="checkbox"
+                  checked={loopPlayback}
+                  onChange={(e) => setLoopPlayback(e.target.checked)}
+                />{' '}
+                {loopPlayback ? 'Loop to M1' : 'Stop at End'}
+              </label>
             </div>
           </span>
         </div>
