@@ -123,6 +123,11 @@ export const GrandStaffCanvas: React.FC<Props> = ({
   orchestrationNote = "",
 
   compositionTemplate = "freeform",
+
+  isPlaying = false,
+  tempoBpm = 120,
+  playbackMeasure = 1,
+  playbackBeat = 1,
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [renderError, setRenderError] = useState<string | null>(null);

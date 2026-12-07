@@ -2735,6 +2735,29 @@ const playbackTimersRef = useRef<number[]>([]);
     }
   };
 
+  const [playbackMeasure, setPlaybackMeasure] = useState<number>(1);
+  const [playbackBeat, setPlaybackBeat] = useState<number>(1);
+  const safeTempoBpm = Math.max(20, Math.min(320, tempoBpm || 120));
+  const msPerBeat = Math.round(60000 / safeTempoBpm);
+  const beatsPerMeasure = 4;
+  const stepPlaybackCursor = () => {
+    setPlaybackBeat((prevBeat) => {
+      if (prevBeat < beatsPerMeasure) {
+        return prevBeat + 1;
+      }
+      setPlaybackMeasure((prevMeasure) => prevMeasure + 1);
+      return 1;
+    });
+  };
+  const toggleScorePlayback = () => {
+    setIsPlaying((prev) => !prev);
+  };
+  const resetScorePlayback = () => {
+    setIsPlaying(false);
+    setPlaybackMeasure(1);
+    setPlaybackBeat(1);
+  };
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -3404,6 +3427,32 @@ const handleRhythmSearch = () => {
                 ))}
               </select>
               <span>{activeTemplate.workflow}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Playback (A13.1):</span>
+              <button type="button" onClick={toggleScorePlayback}>
+                {isPlaying ? 'Pause' : 'Play'}
+              </button>
+              <button type="button" onClick={stepPlaybackCursor}>
+                Step Beat
+              </button>
+              <button type="button" onClick={resetScorePlayback}>
+                Reset
+              </button>
+              <label>
+                BPM:{' '}
+                <input
+                  type="number"
+                  min={20}
+                  max={320}
+                  value={tempoBpm}
+                  onChange={(e) => setTempoBpm(Number(e.target.value) || 120)}
+                  style={{ width: '68px' }}
+                />
+              </label>
+              <span>
+                M{playbackMeasure} · Beat {playbackBeat}/{beatsPerMeasure} ({msPerBeat} ms/beat)
+              </span>
             </div>
           </span>
         </div>
@@ -4484,7 +4533,7 @@ const handleRhythmSearch = () => {
           measureMarkings={measureMarkings}
           layoutConfig={layoutConfig}
           textConfig={textConfig}
-         activeEnsemblePart={activePart} ensembleParts={activeCombo.instruments} voiceLeadingMode={voiceLeadingMode} transpositionMode={transpositionMode} orchestrationNote={orchestrationNote} compositionTemplate={compositionTemplate}/>
+         activeEnsemblePart={activePart} ensembleParts={activeCombo.instruments} voiceLeadingMode={voiceLeadingMode} transpositionMode={transpositionMode} orchestrationNote={orchestrationNote} compositionTemplate={compositionTemplate} isPlaying={isPlaying} tempoBpm={safeTempoBpm} playbackMeasure={playbackMeasure} playbackBeat={playbackBeat}/>
 
       <div style={{ marginTop: '14px', background: '#f3f4f6', padding: '12px', borderRadius: '12px' }}>
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
