@@ -5583,8 +5583,23 @@ const handleRhythmSearch = () => {
               </label>
               <span>Profile: {sceneGlideConfigSummary}</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
-              <span>Playback Cue Markers (A13):</span>
+            <div
+              role="group"
+              aria-label="Playback Cue Markers"
+              style={{
+                display: 'flex',
+                alignItems: 'center',
+                gap: '8px',
+                flexWrap: 'wrap',
+                marginTop: '8px',
+                marginBottom: '8px',
+                padding: '8px 10px',
+                background: '#f8fafc',
+                border: '1px solid #cbd5e1',
+                borderRadius: '8px',
+              }}
+            >
+              <strong style={{ fontSize: '12px', color: '#0f172a' }}>Cue Markers (A13):</strong>
               <button type="button" onClick={addPlaybackCueMarker}>
                 + Bookmark Measure
               </button>
@@ -5604,7 +5619,7 @@ const handleRhythmSearch = () => {
               >
                 Clear Cues
               </button>
-              <span>Status: {a13CueStatus}</span>
+              <span style={{ marginLeft: 'auto', fontSize: '12px', color: '#475569' }}>Status: {a13CueStatus}</span>
             </div>
       <A13PlaybackPanel
         config={a13Config}
@@ -6230,159 +6245,74 @@ const handleRhythmSearch = () => {
           {activeRibbonTab === 'Advanced' && <span style={{ color: '#475569', fontSize: '13px' }}>All original editing controls are available below.</span>}
         </div>
         {activeRibbonTab === 'Advanced' && (
-<div className="no-print" style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap', alignItems: 'center', padding: '8px 10px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
-          <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>Bar {rangeStartBar + 1} Expression:</span>
-          {(['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const).map((dyn) => (
-            <button
-              key={dyn}
-              type="button"
-              onClick={() => applyMeasureDynamic(dyn)}
-              style={{
-                padding: '3px 8px',
-                borderRadius: '6px',
-                border: '1px solid #94a3b8',
-                background: (measureMarkings[rangeStartBar]?.dynamic ?? selectedDynamic) === dyn ? '#0f172a' : '#ffffff',
-                color: (measureMarkings[rangeStartBar]?.dynamic ?? selectedDynamic) === dyn ? '#ffffff' : '#0f172a',
-                fontStyle: 'italic',
-                fontWeight: 700,
-                fontSize: '12px',
-              }}
-            >
-              {dyn}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={toggleMeasurePedal}
-            style={{
-              padding: '3px 10px',
-              borderRadius: '6px',
-              border: '1px solid #94a3b8',
-              background: measureMarkings[rangeStartBar]?.pedal ? '#0d9488' : '#ffffff',
-              color: measureMarkings[rangeStartBar]?.pedal ? '#ffffff' : '#0f172a',
-              fontWeight: 700,
-              fontSize: '12px',
-            }}
-          >
-            {measureMarkings[rangeStartBar]?.pedal ? 'Ped. ON *' : 'Ped.'}
-          </button>
-          {(["none", "staccato", "accent", "tenuto"] as const).map((art) => (
-            <button
-              key={art}
-              type="button"
-              onClick={() => toggleLastEventModifier("articulation", art)}
-              style={{
-                padding: "3px 8px",
-                borderRadius: "6px",
-                border: "1px solid #94a3b8",
-                background: activeArticulation === art ? "#1e3a8a" : "#ffffff",
-                color: activeArticulation === art ? "#ffffff" : "#0f172a",
-                fontWeight: 700,
-                fontSize: "12px",
-              }}
-            >
-              {art === "none" ? "Plain" : art === "staccato" ? "• Stacc" : art === "accent" ? "> Accent" : "— Tenuto"}
-            </button>
-          ))}
-          <button
-            type="button"
-            onClick={() => toggleLastEventModifier("tie")}
-            style={{
-              padding: "3px 8px",
-              borderRadius: "6px",
-              border: "1px solid #94a3b8",
-              background: tieNextNote ? "#0f766e" : "#ffffff",
-              color: tieNextNote ? "#ffffff" : "#0f172a",
-              fontWeight: 700,
-              fontSize: "12px",
-            }}
-          >
-            Tie ⁀
-          </button>
-          <button type="button" onClick={handlePrevBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>◀ Bar</button>
-          <button type="button" onClick={handleNextBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Bar ▶</button>
-          <button
-            type="button"
-            onClick={() => handleTransposeSemitones(-1)}
-            style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}
-          >
-            -1 Semi
-          </button>
-          <button
-            type="button"
-            onClick={() => handleTransposeSemitones(1)}
-            style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}
-          >
-            +1 Semi
-          </button>
-          <button
-            type="button"
-            onClick={handleLoadScaleTemplate}
-            style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: "12px" }}
-          >
-            C Scale Template
-          </button>
-          <button type="button" onClick={handleCopyBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Copy Bar</button>
-          <button type="button" onClick={handlePasteBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Paste Bar</button>
-          <button type="button" onClick={() => handleShiftLastNoteOctave(-1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Note -8va</button>
-          <button type="button" onClick={() => handleShiftLastNoteOctave(1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Note +8va</button>
-          <button type="button" onClick={handleLoadAlbertiTemplate} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: "12px" }}>Alberti Template</button>
-          <button type="button" onClick={handleLoadCadenceTemplate} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: "12px" }}>I–IV–V–I Cadence</button>
-          <button type="button" onClick={() => handleSetLastEventDuration(960)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>♩ Last</button>
-          <button type="button" onClick={() => handleSetLastEventDuration(1920)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>𝅗𝅥 Last</button>
-          <button type="button" onClick={() => handleSetLastEventDuration(3840)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>𝅝 Last</button>
-          {[1, 2, 3].map((sl) => (
-            <button key={sl} type="button" onClick={() => handleSaveSlot(sl)} onContextMenu={(e) => { e.preventDefault(); handleLoadSlot(sl); }} title="Click: Save Slot | Right-click: Load Slot" style={{ padding: "3px 7px", borderRadius: "6px", border: "1px solid #94a3b8", background: activeSlot === sl ? "#0f172a" : "#fff", color: activeSlot === sl ? "#fff" : "#0f172a", fontWeight: 700, fontSize: "11px" }}>S{sl} Save</button>
-          ))}
-          {[1, 2, 3].map((sl) => (
-            <button key={"l"+sl} type="button" onClick={() => handleLoadSlot(sl)} style={{ padding: "3px 7px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#f8fafc", color: "#0f172a", fontWeight: 700, fontSize: "11px" }}>S{sl} Load</button>
-          ))}
-          <button type="button" onClick={handleDuplicateBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Dup Bar</button>
-          <select value={rootNote} onChange={(e) => setRootNote(e.target.value)} aria-label="Scale Root" style={{ padding: "3px 6px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>
-            {["C", "D", "E", "F", "G", "A", "B", "Bb", "Eb", "F#"].map((rn) => <option key={rn} value={rn}>{rn}</option>)}
-          </select>
-          <button type="button" onClick={() => handleInsertScaleOrArp("scale")} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: "12px" }}>+ Scale</button>
-          <button type="button" onClick={() => handleInsertScaleOrArp("arp")} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: "12px" }}>+ Arp</button>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 700, color: "#334155" }}>
-            Bars
-            <input type="number" min={1} max={Math.max(1, score?.parts?.[0]?.measures?.length ?? 1)} value={rangeStartBar + 1} onChange={(e) => { const n = Math.max(1, Math.min(score?.parts?.[0]?.measures?.length ?? 1, Number(e.target.value) || 1)); setActiveMeasure(n - 1); setRangeStartBar(n - 1); }} style={{ width: "44px", padding: "2px 4px", borderRadius: "4px", border: "1px solid #94a3b8", fontSize: "11px" }} />
-            –
-            <input type="number" min={1} max={Math.max(1, score?.parts?.[0]?.measures?.length ?? 1)} value={Math.min(Math.max(1, score?.parts?.[0]?.measures?.length ?? 1), rangeEndBar)} onChange={(e) => setRangeEndBar(Math.max(1, Number(e.target.value) || 1))} style={{ width: "44px", padding: "2px 4px", borderRadius: "4px", border: "1px solid #94a3b8", fontSize: "11px" }} />
-          </label>
-          <button type="button" onClick={() => setCompactToolbar((c) => !c)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: compactToolbar ? "#0f172a" : "#fff", color: compactToolbar ? "#fff" : "#0f172a", fontWeight: 700, fontSize: "11px" }}>
-            {compactToolbar ? "Full Bar" : "Compact Bar"}
-          </button>
-          <button type="button" onClick={handleSwapBarStaves} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Swap Staves</button>
-          <button type="button" onClick={() => handleScaleTempo(0.5)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>÷2 BPM</button>
-          <button type="button" onClick={() => handleScaleTempo(2)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>×2 BPM</button>
-          <button type="button" onClick={handleClearEntireScore} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #fca5a5", background: "#fef2f2", color: "#991b1b", fontWeight: 700, fontSize: "12px" }}>Clear All</button>
-          <button type="button" onClick={handleCycleKeySig} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Key: {String(keySignature ?? "C")}</button>
-          <button type="button" onClick={handleCycleTimeSig} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Meter: {String(timeSignature ?? "4/4")}</button>
-          <button type="button" onClick={() => setAutoAdvanceBar((v) => !v)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: autoAdvanceBar ? "#0f766e" : "#fff", color: autoAdvanceBar ? "#fff" : "#0f172a", fontWeight: 700, fontSize: "12px" }}>Auto-Bar: {autoAdvanceBar ? "ON" : "OFF"}</button>
-          <button type="button" onClick={() => handleInsertChordPreset("maj")} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#f0fdf4", color: "#166534", fontWeight: 700, fontSize: "12px" }}>+ Maj</button>
-          <button type="button" onClick={() => handleInsertChordPreset("min")} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#f0fdf4", color: "#166534", fontWeight: 700, fontSize: "12px" }}>+ Min</button>
-          <button type="button" onClick={() => handleInsertChordPreset("dom7")} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#f0fdf4", color: "#166534", fontWeight: 700, fontSize: "12px" }}>+ Dom7</button>
-          <button type="button" onClick={handlePopLastEvent} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Pop Last</button>
-          <button type="button" onClick={() => setPrintPreviewMode((p) => !p)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: printPreviewMode ? "#1e293b" : "#fff", color: printPreviewMode ? "#fff" : "#0f172a", fontWeight: 700, fontSize: "12px" }}>
-            {printPreviewMode ? "Exit Sheet View" : "Sheet View"}
-          </button>
-          <button type="button" onClick={() => handleMoveBar(-1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Move ◀</button>
-          <button type="button" onClick={() => handleMoveBar(1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Move ▶</button>
-          <button type="button" onClick={handleCycleBarDynamic} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Dyn: {measureMarkings?.[rangeStartBar]?.dynamic ?? "mf"}</button>
-          <button type="button" onClick={handleResetQuizStats} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Reset Quiz</button>
-          <button type="button" onClick={handleInvertBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Invert C4</button>
-          <button type="button" onClick={() => handleScaleLastDuration(0.5)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>÷2 Dur</button>
-          <button type="button" onClick={() => handleScaleLastDuration(2)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>×2 Dur</button>
-          <label style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 700, color: "#334155" }}>
+<div
+          className="no-print"
+          role="group"
+          aria-label="Advanced Score Tools"
+          style={{
+            display: 'flex',
+            gap: '8px',
+            marginBottom: '10px',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            padding: '8px 10px',
+            background: '#f8fafc',
+            border: '1px solid #cbd5e1',
+            borderRadius: '8px',
+          }}
+        >
+          <span style={{ fontSize: '12px', fontWeight: 700, color: '#0f172a' }}>Advanced (Bar {rangeStartBar + 1}):</span>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 700, color: '#334155' }}>
             Go Bar
-            <input type="number" min={1} max={Math.max(1, score?.parts?.[0]?.measures?.length ?? 1)} value={rangeStartBar + 1} onChange={(e) => { const n = Math.max(1, Math.min(score?.parts?.[0]?.measures?.length ?? 1, Number(e.target.value) || 1)); setActiveMeasure(n - 1); }} style={{ width: "44px", padding: "2px 4px", borderRadius: "4px", border: "1px solid #94a3b8", fontSize: "11px" }} />
+            <input
+              type="number"
+              min={1}
+              max={Math.max(1, score?.parts?.[0]?.measures?.length ?? 1)}
+              value={rangeStartBar + 1}
+              onChange={(e) => {
+                const n = Math.max(1, Math.min(score?.parts?.[0]?.measures?.length ?? 1, Number(e.target.value) || 1));
+                setActiveMeasure(n - 1);
+                setRangeStartBar(n - 1);
+              }}
+              style={{ width: '44px', padding: '2px 4px', borderRadius: '4px', border: '1px solid #94a3b8', fontSize: '11px' }}
+            />
           </label>
-          <button type="button" onClick={() => handleShiftLastOctave(-1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>-1 Oct</button>
-          <button type="button" onClick={() => handleShiftLastOctave(1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>+1 Oct</button>
-          <button type="button" onClick={handleDuplicateLastEvent} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Dup Last</button>
-          <button type="button" onClick={handleInsertMeasureAfter} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>+ Insert Bar</button>
-          <button type="button" onClick={handleClearCurrentBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Clear Bar</button>
-          <button type="button" onClick={handleDeleteMeasure} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #fca5a5", background: "#fef2f2", color: "#991b1b", fontWeight: 700, fontSize: "12px" }}>Delete Bar</button>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', fontWeight: 700, color: '#334155' }}>
+            Range
+            <input
+              type="number"
+              min={1}
+              max={Math.max(1, score?.parts?.[0]?.measures?.length ?? 1)}
+              value={rangeStartBar + 1}
+              onChange={(e) => {
+                const n = Math.max(1, Math.min(score?.parts?.[0]?.measures?.length ?? 1, Number(e.target.value) || 1));
+                setActiveMeasure(n - 1);
+                setRangeStartBar(n - 1);
+              }}
+              style={{ width: '44px', padding: '2px 4px', borderRadius: '4px', border: '1px solid #94a3b8', fontSize: '11px' }}
+            />
+            –
+            <input
+              type="number"
+              min={1}
+              max={Math.max(1, score?.parts?.[0]?.measures?.length ?? 1)}
+              value={Math.min(Math.max(1, score?.parts?.[0]?.measures?.length ?? 1), rangeEndBar)}
+              onChange={(e) => setRangeEndBar(Math.max(1, Number(e.target.value) || 1))}
+              style={{ width: '44px', padding: '2px 4px', borderRadius: '4px', border: '1px solid #94a3b8', fontSize: '11px' }}
+            />
+          </label>
+          <button type="button" onClick={() => handleScaleTempo(0.5)} style={{ padding: '3px 8px', borderRadius: '6px', border: '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '12px' }}>÷2 BPM</button>
+          <button type="button" onClick={() => handleScaleTempo(2)} style={{ padding: '3px 8px', borderRadius: '6px', border: '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '12px' }}>×2 BPM</button>
+          <button type="button" onClick={handleCycleKeySig} style={{ padding: '3px 8px', borderRadius: '6px', border: '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '12px' }}>Key: {String(keySignature ?? 'C')}</button>
+          <button type="button" onClick={handleCycleTimeSig} style={{ padding: '3px 8px', borderRadius: '6px', border: '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '12px' }}>Meter: {String(timeSignature ?? '4/4')}</button>
+          <button type="button" onClick={() => setAutoAdvanceBar((v) => !v)} style={{ padding: '3px 8px', borderRadius: '6px', border: '1px solid #94a3b8', background: autoAdvanceBar ? '#0f766e' : '#fff', color: autoAdvanceBar ? '#fff' : '#0f172a', fontWeight: 700, fontSize: '12px' }}>Auto-Bar: {autoAdvanceBar ? 'ON' : 'OFF'}</button>
+          <button type="button" onClick={handleInvertBar} style={{ padding: '3px 8px', borderRadius: '6px', border: '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '12px' }}>Invert C4</button>
+          <button type="button" onClick={handleResetQuizStats} style={{ padding: '3px 8px', borderRadius: '6px', border: '1px solid #94a3b8', background: '#fff', color: '#0f172a', fontWeight: 700, fontSize: '12px' }}>Reset Quiz</button>
+          <span style={{ display: 'inline-flex', gap: '6px', paddingLeft: '8px', borderLeft: '1px solid #cbd5e1' }}>
+            <button type="button" onClick={handleClearCurrentBar} style={{ padding: '3px 8px', borderRadius: '6px', border: '1px solid #fca5a5', background: '#fff', color: '#991b1b', fontWeight: 700, fontSize: '12px' }}>Clear Bar</button>
+            <button type="button" onClick={handleDeleteMeasure} style={{ padding: '3px 8px', borderRadius: '6px', border: '1px solid #fca5a5', background: '#fff', color: '#991b1b', fontWeight: 700, fontSize: '12px' }}>Delete Bar</button>
+            <button type="button" onClick={handleClearEntireScore} style={{ padding: '3px 8px', borderRadius: '6px', border: '1px solid #fca5a5', background: '#fef2f2', color: '#991b1b', fontWeight: 700, fontSize: '12px' }}>Clear All</button>
+          </span>
           <span style={{ marginLeft: 'auto', fontSize: '11px', color: '#475569' }}>
             Shortcuts: A–G enter notes • Space Play/Stop • Ctrl+Z Undo
           </span>
