@@ -2843,7 +2843,7 @@ const playbackTimersRef = useRef<number[]>([]);
     return () => {
       window.clearInterval(intervalId);
     };
-  }, [isPlaying, scaledBeatMs, effectiveBeatsPerMeasure, loopPlayback, safeEndMeasure, safeCountInBars, chordAuditionEnabled, playbackMeasure, safeTrebleGain, safeBassGain]);
+  }, [isPlaying, scaledBeatMs, swingBeatMs, safeSwingFeelPct, effectiveBeatsPerMeasure, loopPlayback, safeEndMeasure, safeCountInBars, chordAuditionEnabled, playbackMeasure, safeTrebleGain, safeBassGain]);
 
   const [loopPlayback, setLoopPlayback] = useState<boolean>(true);
   const [playbackEndMeasure, setPlaybackEndMeasure] = useState<number>(8);
@@ -2883,7 +2883,8 @@ const playbackTimersRef = useRef<number[]>([]);
     const progressionRoots = [261.63, 293.66, 329.63, 349.23, 392.0, 440.0, 246.94, 261.63];
     const rootHz = progressionRoots[(Math.max(1, measureNum) - 1) % progressionRoots.length];
     const now = ctx.currentTime;
-    const duration = Math.min(0.28, Math.max(0.08, (scaledBeatMs / 1000) * 0.65));
+    const swingWeight = beatNum % 2 === 0 ? 1 + (safeSwingFeelPct / 100) * 0.25 : 1;
+    const duration = Math.min(0.32, Math.max(0.08, ((swingBeatMs * swingWeight) / 1000) * 0.65));
     if (safeBassGain > 0) {
       const bassOsc = ctx.createOscillator();
       const bassGain = ctx.createGain();
@@ -2988,6 +2989,13 @@ const playbackTimersRef = useRef<number[]>([]);
     const computedBpm = Math.max(30, Math.min(260, Math.round(60000 / avgMs)));
     setTempoBpm(computedBpm);
   };
+
+  const [swingFeelPct, setSwingFeelPct] = useState<number>(0);
+  const safeSwingFeelPct = Math.max(0, Math.min(75, Math.round(swingFeelPct)));
+  const swingBeatMs = Math.max(
+    80,
+    Math.round(scaledBeatMs * (1 + (safeSwingFeelPct / 100) * 0.35))
+  );
 
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
@@ -3837,6 +3845,25 @@ const handleRhythmSearch = () => {
               ))}
               <button type="button" onClick={handleTapTempo}>
                 Tap Tempo
+              </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Groove / Swing (A13):</span>
+              <label>
+                Swing {safeSwingFeelPct}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={75}
+                  value={safeSwingFeelPct}
+                  onChange={(e) => setSwingFeelPct(Number(e.target.value))}
+                />
+              </label>
+              <button type="button" onClick={() => setSwingFeelPct(0)}>
+                Straight (0%)
+              </button>
+              <button type="button" onClick={() => setSwingFeelPct(50)}>
+                Eighth Swing (50%)
               </button>
             </div>
           </span>
