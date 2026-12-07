@@ -3600,6 +3600,44 @@ const playbackTimersRef = useRef<number[]>([]);
 
   const a13EngineSummary = `T:${safeA13Transpose > 0 ? `+${safeA13Transpose}` : safeA13Transpose}st | V:${safeA13VelocityScalePct}% | G:${safeA13GateScalePct}% | CI:${safeA13CountInBars} | Met:${safeA13MetronomeGainPct}%${a13DownbeatAccentEnabled ? '!' : ''} | Lim:${safeA13HeadroomDb}dB`;
 
+  type A13VoiceFocusMode = 'all' | 'right-hand' | 'left-hand';
+  const [a13TempoScalePct, setA13TempoScalePct] = useState<number>(100);
+  const [a13VoiceFocusMode, setA13VoiceFocusMode] = useState<A13VoiceFocusMode>('all');
+  const [a13LeadInClickEnabled, setA13LeadInClickEnabled] = useState<boolean>(true);
+  const [a13TapStatus, setA13TapStatus] = useState<string>('Tap Tempo Ready');
+  const a13TapTimesRef = useRef<number[]>([]);
+
+  const safeA13TempoScalePct = Math.max(50, Math.min(150, Math.round(a13TempoScalePct)));
+
+  const applyScaledTempoValue = (targetBpm: number) => {
+    const clampedBpm = Math.max(20, Math.min(320, Math.round(targetBpm)));
+    if (typeof setTempoBpm === 'function') {
+      setTempoBpm(clampedBpm);
+    } else if (typeof setBpm === 'function') {
+      setBpm(clampedBpm);
+    }
+  };
+
+  const handleA13TapTempo = () => {
+    const nowMs = Date.now();
+    const recent = [...a13TapTimesRef.current.filter((t) => nowMs - t <= 3000), nowMs].slice(-6);
+    a13TapTimesRef.current = recent;
+    if (recent.length < 2) {
+      setA13TapStatus('Tap again to measure BPM');
+      return;
+    }
+    let sumDiff = 0;
+    for (let i = 1; i < recent.length; i += 1) {
+      sumDiff += recent[i] - recent[i - 1];
+    }
+    const avgIntervalMs = sumDiff / (recent.length - 1);
+    if (avgIntervalMs > 0) {
+      const estimatedBpm = Math.max(20, Math.min(320, Math.round(60000 / avgIntervalMs)));
+      applyScaledTempoValue(estimatedBpm);
+      setA13TapStatus(`Tapped ${estimatedBpm} BPM (${recent.length} taps)`);
+    }
+  };
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -5615,6 +5653,50 @@ const handleRhythmSearch = () => {
                 Reset Cycles
               </button>
               <span>{a13EngineSummary}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Tap Tempo, Rate Scale & Voice Focus (A13):</span>
+              <button type="button" onClick={handleA13TapTempo}>
+                Tap Tempo
+              </button>
+              <label>
+                Tempo Scale {safeA13TempoScalePct}%:{' '}
+                <input
+                  type="range"
+                  min={50}
+                  max={150}
+                  step={5}
+                  value={safeA13TempoScalePct}
+                  onChange={(e) => {
+                    const nextScale = Math.max(50, Math.min(150, Number(e.target.value) || 100));
+                    setA13TempoScalePct(nextScale);
+                    setA13TapStatus(`Tempo scale ${nextScale}%`);
+                  }}
+                />
+              </label>
+              <label>
+                Voice Focus:{' '}
+                <select
+                  value={a13VoiceFocusMode}
+                  onChange={(e) => {
+                    const nextMode = e.target.value as A13VoiceFocusMode;
+                    setA13VoiceFocusMode(nextMode);
+                    setA13TapStatus(`Voice focus: ${nextMode}`);
+                  }}
+                >
+                  <option value="all">All Hands</option>
+                  <option value="right-hand">Right Hand</option>
+                  <option value="left-hand">Left Hand</option>
+                </select>
+              </label>
+              <button
+                type="button"
+                aria-pressed={a13LeadInClickEnabled}
+                onClick={() => setA13LeadInClickEnabled((prev) => !prev)}
+              >
+                {a13LeadInClickEnabled ? 'Lead-In Click: ON' : 'Lead-In Click: OFF'}
+              </button>
+              <span>{a13TapStatus}</span>
             </div>
           </span>
         </div>
