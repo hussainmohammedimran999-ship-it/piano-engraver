@@ -21,6 +21,12 @@ export interface MeasureNumberingOptions {
   startOffset?: number;
 }
 
+export interface ChordSymbolEntry {
+  measureIndex: number;
+  symbol: string;
+  inversionLabel?: string;
+}
+
 export interface ScoreTextConfig {
   title: string;
   subtitle: string;
@@ -424,6 +430,37 @@ export const GrandStaffCanvas: React.FC<Props> = ({
               <span>{textConfig.composer}</span>
             </div>
           )}
+        </div>
+      )}
+      {Object.keys(chordsByMeasure || {}).length > 0 && (
+        <div
+          className="score-a11-chords"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '12px',
+            marginBottom: '6px',
+            fontWeight: 700,
+            fontSize: '13px',
+            color: '#0f172a',
+          }}
+        >
+          {Object.entries(chordsByMeasure)
+            .filter(([, sym]) => Boolean(sym && sym.trim()))
+            .sort(([a], [b]) => Number(a) - Number(b))
+            .map(([mIdx, sym]) => (
+              <span
+                key={mIdx}
+                style={{
+                  padding: '1px 6px',
+                  borderRadius: '4px',
+                  background: '#f1f5f9',
+                  border: '1px solid #cbd5e1',
+                }}
+              >
+                m.{Number(mIdx) + 1}: {sym}
+              </span>
+            ))}
         </div>
       )}
       {(textConfig.tempoMarking || textConfig.rehearsalMark || textConfig.systemText || textConfig.staffText || textConfig.expressionText || textConfig.techniqueText || Object.values(textConfig.lyricsByMeasure || {}).some(Boolean)) && (

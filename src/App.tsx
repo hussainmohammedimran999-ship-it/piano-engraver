@@ -300,6 +300,7 @@ const [activeStaff, setActiveStaff] = useState<number>(0);
   const [activeVoice, setActiveVoice] = useState<1 | 2>(1);
   const [selectedDuration, setSelectedDuration] = useState<number>(960);
   const [chordStackMode, setChordStackMode] = useState<boolean>(false);
+  const [chordsByMeasure, setChordsByMeasure] = useState<Record<number, string>>({});
   const [selectedAccidental, setSelectedAccidental] = useState<'' | '#' | 'b'>('');
   const [showNoteLabels, setShowNoteLabels] = useState<boolean>(true);
   const [layoutConfig, setLayoutConfig] = useState<PageLayoutConfig>({
@@ -2561,6 +2562,18 @@ const playbackTimersRef = useRef<number[]>([]);
     .sort((a, b) => a.midi - b.midi)
     .map((n) => n.scientific);
 
+  const formatChordWithInversion = (pitches: string[]): string => {
+    if (pitches.length < 2) return pitches[0] ?? '';
+    const detected = Chord.detect(pitches);
+    const baseSymbol = detected[0] || pitches.join('-');
+    const sorted = [...pitches].sort((a, b) => (Note.midi(a) ?? 0) - (Note.midi(b) ?? 0));
+    const bassPitchClass = Note.pitchClass(sorted[0] ?? '');
+    const rootPitchClass = Note.pitchClass(baseSymbol.replace(/[^A-G#b].*$/, '') || sorted[0] || '');
+    if (bassPitchClass && rootPitchClass && bassPitchClass !== rootPitchClass && !baseSymbol.includes('/')) {
+      return `${baseSymbol}/${bassPitchClass}`;
+    }
+    return baseSymbol;
+  };
   const detectedChords = beatOneNotes.length >= 2 ? Chord.detect(beatOneNotes) : [];
 
   const handleAddPitch = (pitchClass: string) => {
@@ -3136,7 +3149,7 @@ const handleRhythmSearch = () => {
 <div className="editor-heading">
         <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Piano Engraver v0.1</h2>
           <span style={{ fontSize: '0.85rem', color: '#4b5563' }}>
-            Beat 1 Harmony: <strong>{detectedChords[0] || (beatOneNotes.length ? beatOneNotes.join(', ') : 'Empty')}</strong>
+            Beat 1 Harmony: <strong>{formatChordWithInversion(beatOneNotes) || (beatOneNotes.length ? beatOneNotes.join(', ') : 'Empty')}</strong>
           </span>
         </div>
 
@@ -4200,6 +4213,7 @@ const handleRhythmSearch = () => {
         </label>
       </div>
         <GrandStaffCanvas
+        chordsByMeasure={chordsByMeasure}
           score={score}
           width={containerWidth}
           showNoteLabels={showNoteLabels}
