@@ -3520,6 +3520,41 @@ const playbackTimersRef = useRef<number[]>([]);
     setA13CueStatus('Cleared all cues');
   };
 
+  const [a13MeasureLoopEnabled, setA13MeasureLoopEnabled] = useState<boolean>(false);
+  const [a13LoopStartMeasure, setA13LoopStartMeasure] = useState<number>(1);
+  const [a13LoopEndMeasure, setA13LoopEndMeasure] = useState<number>(4);
+  const [a13AbLoopStatus, setA13AbLoopStatus] = useState<string>('A-B Loop Off');
+
+  const safeA13LoopStart = Math.max(1, Math.round(a13LoopStartMeasure));
+  const safeA13LoopEnd = Math.max(safeA13LoopStart, Math.round(a13LoopEndMeasure));
+
+  const setA13LoopStartFromCurrent = () => {
+    const m = resolveCurrentMeasureNumber();
+    setA13LoopStartMeasure(m);
+    if (safeA13LoopEnd < m) {
+      setA13LoopEndMeasure(m);
+    }
+    setA13AbLoopStatus(`Loop Start set to M${m}`);
+  };
+
+  const setA13LoopEndFromCurrent = () => {
+    const m = resolveCurrentMeasureNumber();
+    const nextStart = Math.min(safeA13LoopStart, m);
+    setA13LoopStartMeasure(nextStart);
+    setA13LoopEndMeasure(m);
+    setA13AbLoopStatus(`Loop End set to M${m}`);
+  };
+
+  const toggleA13MeasureLoop = () => {
+    setA13MeasureLoopEnabled((prev) => {
+      const next = !prev;
+      setA13AbLoopStatus(
+        next ? `A-B Loop Active: M${safeA13LoopStart}–M${safeA13LoopEnd}` : 'A-B Loop Off'
+      );
+      return next;
+    });
+  };
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -5382,6 +5417,45 @@ const handleRhythmSearch = () => {
                 Clear Cues
               </button>
               <span>Status: {a13CueStatus}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Measure A-B Loop (A13):</span>
+              <button
+                type="button"
+                aria-pressed={a13MeasureLoopEnabled}
+                onClick={toggleA13MeasureLoop}
+              >
+                {a13MeasureLoopEnabled ? 'A-B Loop: ON' : 'A-B Loop: OFF'}
+              </button>
+              <label>
+                Start M:{' '}
+                <input
+                  type="number"
+                  min={1}
+                  value={safeA13LoopStart}
+                  onChange={(e) => setA13LoopStartMeasure(Math.max(1, Number(e.target.value) || 1))}
+                  style={{ width: '64px' }}
+                />
+              </label>
+              <label>
+                End M:{' '}
+                <input
+                  type="number"
+                  min={safeA13LoopStart}
+                  value={safeA13LoopEnd}
+                  onChange={(e) =>
+                    setA13LoopEndMeasure(Math.max(safeA13LoopStart, Number(e.target.value) || safeA13LoopStart))
+                  }
+                  style={{ width: '64px' }}
+                />
+              </label>
+              <button type="button" onClick={setA13LoopStartFromCurrent}>
+                Set A (Current)
+              </button>
+              <button type="button" onClick={setA13LoopEndFromCurrent}>
+                Set B (Current)
+              </button>
+              <span>{a13AbLoopStatus}</span>
             </div>
           </span>
         </div>
