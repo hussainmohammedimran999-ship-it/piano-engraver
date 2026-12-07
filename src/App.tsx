@@ -3574,6 +3574,32 @@ const playbackTimersRef = useRef<number[]>([]);
     setA13PerfStatus('Reset to 0st / 100% vel / 0 count-in / 100% gate');
   };
 
+  const [a13MetronomeGainPct, setA13MetronomeGainPct] = useState<number>(70);
+  const [a13DownbeatAccentEnabled, setA13DownbeatAccentEnabled] = useState<boolean>(true);
+  const [a13HeadroomDb, setA13HeadroomDb] = useState<number>(0);
+  const [a13MeasureLoopCycles, setA13MeasureLoopCycles] = useState<number>(0);
+
+  const safeA13MetronomeGainPct = Math.max(0, Math.min(150, Math.round(a13MetronomeGainPct)));
+  const safeA13HeadroomDb = Math.max(-12, Math.min(0, Math.round(a13HeadroomDb)));
+  const safeA13LoopCycles = Math.max(0, Math.round(a13MeasureLoopCycles));
+
+  const stepPlaybackMeasureBy = (deltaMeasures: number) => {
+    const currentM = resolveCurrentMeasureNumber();
+    const nextM = Math.max(1, currentM + Math.round(deltaMeasures));
+    applyMeasureJump(nextM);
+  };
+
+  const recordA13LoopCycle = () => {
+    setA13MeasureLoopCycles((prev) => prev + 1);
+  };
+
+  const resetA13LoopCycles = () => {
+    setA13MeasureLoopCycles(0);
+    setA13AbLoopStatus('Loop cycles reset to 0');
+  };
+
+  const a13EngineSummary = `T:${safeA13Transpose > 0 ? `+${safeA13Transpose}` : safeA13Transpose}st | V:${safeA13VelocityScalePct}% | G:${safeA13GateScalePct}% | CI:${safeA13CountInBars} | Met:${safeA13MetronomeGainPct}%${a13DownbeatAccentEnabled ? '!' : ''} | Lim:${safeA13HeadroomDb}dB`;
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -5544,6 +5570,51 @@ const handleRhythmSearch = () => {
                 Reset Engine
               </button>
               <span>{a13PerfStatus}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Metronome, Headroom & Transport Step (A13):</span>
+              <label>
+                Metronome {safeA13MetronomeGainPct}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={150}
+                  step={5}
+                  value={safeA13MetronomeGainPct}
+                  onChange={(e) => setA13MetronomeGainPct(Number(e.target.value))}
+                />
+              </label>
+              <button
+                type="button"
+                aria-pressed={a13DownbeatAccentEnabled}
+                onClick={() => setA13DownbeatAccentEnabled((prev) => !prev)}
+              >
+                {a13DownbeatAccentEnabled ? 'Downbeat Accent: ON' : 'Downbeat Accent: OFF'}
+              </button>
+              <label>
+                Headroom {safeA13HeadroomDb} dB:{' '}
+                <input
+                  type="range"
+                  min={-12}
+                  max={0}
+                  step={1}
+                  value={safeA13HeadroomDb}
+                  onChange={(e) => setA13HeadroomDb(Number(e.target.value))}
+                />
+              </label>
+              <button type="button" onClick={() => stepPlaybackMeasureBy(-1)}>
+                Prev Measure (-1)
+              </button>
+              <button type="button" onClick={() => stepPlaybackMeasureBy(1)}>
+                Next Measure (+1)
+              </button>
+              <button type="button" onClick={recordA13LoopCycle}>
+                Loop Cycles: {safeA13LoopCycles}
+              </button>
+              <button type="button" onClick={resetA13LoopCycles}>
+                Reset Cycles
+              </button>
+              <span>{a13EngineSummary}</span>
             </div>
           </span>
         </div>
