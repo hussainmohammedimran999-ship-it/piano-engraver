@@ -3220,6 +3220,22 @@ const playbackTimersRef = useRef<number[]>([]);
   type A13GlideLoopMode = (typeof A13_GLIDE_LOOP_MODES)[number];
   const [sceneGlideLoopMode, setSceneGlideLoopMode] = useState<A13GlideLoopMode>('off');
 
+  const A13_GLIDE_BEAT_PRESETS = [1, 2, 4, 8, 16] as const;
+  const [sceneGlideBeats, setSceneGlideBeats] = useState<number>(4);
+  const [sceneGlideTempoSync, setSceneGlideTempoSync] = useState<boolean>(false);
+  const safeSceneGlideBeats = Math.max(1, Math.min(16, Math.round(sceneGlideBeats)));
+  const activeTempoBpm =
+    typeof safeTempoBpm === 'number' && Number.isFinite(safeTempoBpm) && safeTempoBpm > 0
+      ? safeTempoBpm
+      : typeof tempoBpm === 'number' && Number.isFinite(tempoBpm) && tempoBpm > 0
+        ? tempoBpm
+        : 120;
+  const tempoSyncedGlideMs = Math.max(
+    100,
+    Math.min(15000, Math.round((60000 / activeTempoBpm) * safeSceneGlideBeats))
+  );
+  const effectiveSceneGlideMs = sceneGlideTempoSync ? tempoSyncedGlideMs : safeSceneGlideMs;
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -3241,7 +3257,7 @@ const playbackTimersRef = useRef<number[]>([]);
     let cycleStartPct = safeSceneMorphPct;
     let cycleTargetPct = Math.max(0, Math.min(100, Math.round(targetPct)));
     let cycleStartedAt = Date.now();
-    const durationMs = safeSceneGlideMs;
+    const durationMs = effectiveSceneGlideMs;
     setIsSceneGliding(true);
     sceneGlideTimerRef.current = window.setInterval(() => {
       const elapsed = Date.now() - cycleStartedAt;
@@ -4763,6 +4779,48 @@ const handleRhythmSearch = () => {
                   {mode}
                 </button>
               ))}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Scene Glide Beat Sync (A13):</span>
+              <button
+                type="button"
+                aria-pressed={sceneGlideTempoSync}
+                onClick={() => setSceneGlideTempoSync((prev) => !prev)}
+              >
+                {sceneGlideTempoSync ? 'Tempo Sync: ON' : 'Tempo Sync: OFF'}
+              </button>
+              <label>
+                Beats {safeSceneGlideBeats} ({tempoSyncedGlideMs} ms @ {activeTempoBpm} BPM):{' '}
+                <input
+                  type="range"
+                  min={1}
+                  max={16}
+                  step={1}
+                  value={safeSceneGlideBeats}
+                  onChange={(e) => setSceneGlideBeats(Number(e.target.value))}
+                />
+              </label>
+              {A13_GLIDE_BEAT_PRESETS.map((beats) => (
+                <button
+                  key={beats}
+                  type="button"
+                  aria-pressed={safeSceneGlideBeats === beats}
+                  onClick={() => {
+                    setSceneGlideBeats(beats);
+                    setSceneGlideTempoSync(true);
+                  }}
+                >
+                  {beats} {beats === 1 ? 'Beat' : 'Beats'}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setSceneGlideMs(tempoSyncedGlideMs);
+                }}
+              >
+                Sync ms Slider
+              </button>
             </div>
           </span>
         </div>
