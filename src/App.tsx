@@ -326,9 +326,13 @@ const [activeStaff, setActiveStaff] = useState<number>(0);
     rehearsalMark: '',
     expressionText: '',
     techniqueText: '',
+    markingMeasure: 0,
+    verseIndex: 1,
     lyricsByMeasure: {},
     fontFamily: 'serif',
     fontSizePx: 12,
+    titleFontSizePx: 22,
+    lyricFontSizePx: 12,
     textAlign: 'left',
   });
 
@@ -4096,6 +4100,27 @@ const handleRhythmSearch = () => {
           style={{ width: '125px', padding: '2px 6px' }}
         />
         <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          MarkBar
+          <input
+            type="number"
+            min={1}
+            value={(textConfig.markingMeasure ?? 0) + 1}
+            onChange={(e) => setTextConfig((p) => ({ ...p, markingMeasure: Math.max(0, (Number(e.target.value) || 1) - 1) }))}
+            style={{ width: '48px' }}
+          />
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          Verse
+          <input
+            type="number"
+            min={1}
+            max={6}
+            value={textConfig.verseIndex ?? 1}
+            onChange={(e) => setTextConfig((p) => ({ ...p, verseIndex: Math.max(1, Math.min(6, Number(e.target.value) || 1)) }))}
+            style={{ width: '44px' }}
+          />
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           Bar
           <input
             type="number"
@@ -4107,7 +4132,7 @@ const handleRhythmSearch = () => {
         </label>
         <input
           type="text"
-          placeholder="Lyric syllable..."
+          placeholder="Syllables (syl-la _ble)..."
           value={textConfig.lyricsByMeasure[selectedLyricMeasure] ?? ''}
           onChange={(e) => {
             const val = e.target.value;
@@ -4116,7 +4141,7 @@ const handleRhythmSearch = () => {
               lyricsByMeasure: { ...p.lyricsByMeasure, [selectedLyricMeasure]: val },
             }));
           }}
-          style={{ width: '120px', padding: '2px 6px' }}
+          style={{ width: '140px', padding: '2px 6px' }}
         />
         <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
           Font
@@ -4137,6 +4162,28 @@ const handleRhythmSearch = () => {
             max={24}
             value={textConfig.fontSizePx}
             onChange={(e) => setTextConfig((p) => ({ ...p, fontSizePx: Number(e.target.value) || 12 }))}
+            style={{ width: '48px' }}
+          />
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          TitlePx
+          <input
+            type="number"
+            min={14}
+            max={40}
+            value={textConfig.titleFontSizePx ?? 22}
+            onChange={(e) => setTextConfig((p) => ({ ...p, titleFontSizePx: Number(e.target.value) || 22 }))}
+            style={{ width: '48px' }}
+          />
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          LyricPx
+          <input
+            type="number"
+            min={8}
+            max={22}
+            value={textConfig.lyricFontSizePx ?? 12}
+            onChange={(e) => setTextConfig((p) => ({ ...p, lyricFontSizePx: Number(e.target.value) || 12 }))}
             style={{ width: '48px' }}
           />
         </label>

@@ -32,9 +32,13 @@ export interface ScoreTextConfig {
   rehearsalMark: string;
   expressionText: string;
   techniqueText: string;
+  markingMeasure: number;
+  verseIndex: number;
   lyricsByMeasure: Record<number, string>;
   fontFamily: 'serif' | 'sans' | 'mono';
   fontSizePx: number;
+  titleFontSizePx?: number;
+  lyricFontSizePx?: number;
   textAlign: 'left' | 'center' | 'right';
 }
 
@@ -92,9 +96,13 @@ export const GrandStaffCanvas: React.FC<Props> = ({
     rehearsalMark: '',
     expressionText: '',
     techniqueText: '',
+    markingMeasure: 0,
+    verseIndex: 1,
     lyricsByMeasure: {},
     fontFamily: 'serif',
     fontSizePx: 12,
+    titleFontSizePx: 22,
+    lyricFontSizePx: 12,
     textAlign: 'left',
   },
 }) => {
@@ -401,7 +409,7 @@ export const GrandStaffCanvas: React.FC<Props> = ({
           }}
         >
           {textConfig.title && (
-            <div style={{ fontSize: `${Math.max(16, textConfig.fontSizePx + 8)}px`, fontWeight: 700 }}>
+            <div style={{ fontSize: `${Math.max(16, textConfig.titleFontSizePx ?? (textConfig.fontSizePx + 8))}px`, fontWeight: 700 }}>
               {textConfig.title}
             </div>
           )}
@@ -442,24 +450,58 @@ export const GrandStaffCanvas: React.FC<Props> = ({
             color: '#1e293b',
           }}
         >
-          {textConfig.tempoMarking && <strong>{textConfig.tempoMarking}</strong>}
+          {textConfig.tempoMarking && (
+            <strong>
+              m.{(textConfig.markingMeasure ?? 0) + 1}: {textConfig.tempoMarking}
+            </strong>
+          )}
           {textConfig.rehearsalMark && (
             <span style={{ border: '1px solid #334155', padding: '0 5px', fontWeight: 700 }}>
-              {textConfig.rehearsalMark}
+              [m.{(textConfig.markingMeasure ?? 0) + 1}] {textConfig.rehearsalMark}
             </span>
           )}
-          {textConfig.systemText && <span>[Sys] {textConfig.systemText}</span>}
-          {textConfig.staffText && <span>[Staff] {textConfig.staffText}</span>}
-          {textConfig.expressionText && <em style={{ fontStyle: 'italic' }}>{textConfig.expressionText}</em>}
-          {textConfig.techniqueText && <span>{textConfig.techniqueText}</span>}
+          {textConfig.systemText && (
+            <span>
+              [System m.{(textConfig.markingMeasure ?? 0) + 1}] {textConfig.systemText}
+            </span>
+          )}
+          {textConfig.staffText && (
+            <span>
+              [Staff m.{(textConfig.markingMeasure ?? 0) + 1}] {textConfig.staffText}
+            </span>
+          )}
+          {textConfig.expressionText && (
+            <em style={{ fontStyle: 'italic' }}>
+              m.{(textConfig.markingMeasure ?? 0) + 1}: {textConfig.expressionText}
+            </em>
+          )}
+          {textConfig.techniqueText && (
+            <span>
+              m.{(textConfig.markingMeasure ?? 0) + 1}: {textConfig.techniqueText}
+            </span>
+          )}
           {Object.entries(textConfig.lyricsByMeasure || {})
             .filter(([, syl]) => syl && syl.trim().length > 0)
             .sort(([a], [b]) => Number(a) - Number(b))
-            .map(([mIdx, syl]) => (
-              <span key={mIdx} style={{ color: '#334155' }}>
-                m.{Number(mIdx) + 1}: &ldquo;{syl}&rdquo;
-              </span>
-            ))}
+            .map(([mIdx, syl]) => {
+              const tokens = syl
+                .trim()
+                .split(/\s+/)
+                .map((tok) => tok.replace(/_/g, '—'));
+              return (
+                <span
+                  key={mIdx}
+                  style={{ color: '#334155', fontSize: `${textConfig.lyricFontSizePx ?? textConfig.fontSizePx}px` }}
+                >
+                  v{textConfig.verseIndex ?? 1} m.{Number(mIdx) + 1}: 
+                  {tokens.map((t, i) => (
+                    <span key={i} style={{ marginRight: '4px' }}>
+                      {t}
+                    </span>
+                  ))}
+                </span>
+              );
+            })}
         </div>
       )}
       {renderError && (
