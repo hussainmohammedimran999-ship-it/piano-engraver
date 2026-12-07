@@ -3408,6 +3408,46 @@ const playbackTimersRef = useRef<number[]>([]);
     setSceneGlideJitterPct(preset.jitterPct);
   };
 
+  const A13_GLIDE_INTERVAL_PRESETS = [25, 50, 100, 200] as const;
+  const A13_GLIDE_SPEED_PRESETS = [0.5, 1, 1.5, 2] as const;
+  const [sceneGlideIntervalMs, setSceneGlideIntervalMs] = useState<number>(50);
+  const [sceneGlideSpeedMult, setSceneGlideSpeedMult] = useState<number>(1);
+  const [sceneGlideSnapWindowPct, setSceneGlideSnapWindowPct] = useState<number>(0);
+  const [sceneGlideLastEvent, setSceneGlideLastEvent] = useState<string>('Idle');
+
+  const safeSceneGlideIntervalMs = Math.max(25, Math.min(250, Math.round(sceneGlideIntervalMs)));
+  const safeSceneGlideSpeedMult = Math.max(0.25, Math.min(4, Number(sceneGlideSpeedMult) || 1));
+  const safeSceneGlideSnapWindowPct = Math.max(0, Math.min(15, Math.round(sceneGlideSnapWindowPct)));
+  const scaledSceneGlideMs = Math.max(
+    50,
+    Math.min(30000, Math.round(effectiveSceneGlideMs / safeSceneGlideSpeedMult))
+  );
+
+  const applySceneGlideDetent = (pct: number): number => {
+    const clamped = clampSceneGlideRange(pct);
+    if (safeSceneGlideSnapWindowPct <= 0) return clamped;
+    const midPct = Math.round((safeSceneGlideMinPct + safeSceneGlideMaxPct) / 2);
+    const detents = [safeSceneGlideMinPct, midPct, safeSceneGlideMaxPct];
+    for (const detent of detents) {
+      if (Math.abs(clamped - detent) <= safeSceneGlideSnapWindowPct) {
+        return clampSceneGlideRange(detent);
+      }
+    }
+    return clamped;
+  };
+
+  const jumpSceneGlideToPct = (targetPct: number) => {
+    const snapA = a13SceneSlots[sceneMorphSource];
+    const snapB = a13SceneSlots[sceneMorphTarget];
+    if (!snapA || !snapB) return;
+    const nextPct = applySceneGlideDetent(
+      quantizeSceneGlidePct(targetPct, safeSceneGlideStepPct)
+    );
+    setSceneMorphPct(nextPct);
+    applyMorphedScenes(sceneMorphSource, sceneMorphTarget, nextPct / 100);
+    setSceneGlideLastEvent(`Jumped to ${nextPct}%`);
+  };
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -5149,6 +5189,69 @@ const handleRhythmSearch = () => {
               >
                 Load Glide Preset ({sceneGlidePresetSummary})
               </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Scene Glide Rate, Detent, Jump & Log (A13):</span>
+              <label>
+                Rate {safeSceneGlideSpeedMult.toFixed(2)}x ({scaledSceneGlideMs}ms):{' '}
+                <input
+                  type="range"
+                  min={0.25}
+                  max={4}
+                  step={0.25}
+                  value={safeSceneGlideSpeedMult}
+                  onChange={(e) => setSceneGlideSpeedMult(Number(e.target.value))}
+                />
+              </label>
+              {A13_GLIDE_SPEED_PRESETS.map((mult) => (
+                <button
+                  key={mult}
+                  type="button"
+                  aria-pressed={safeSceneGlideSpeedMult === mult}
+                  onClick={() => setSceneGlideSpeedMult(mult)}
+                >
+                  {mult}x
+                </button>
+              ))}
+              <label>
+                Tick {safeSceneGlideIntervalMs}ms:{' '}
+                <select
+                  value={safeSceneGlideIntervalMs}
+                  onChange={(e) => setSceneGlideIntervalMs(Number(e.target.value))}
+                >
+                  {A13_GLIDE_INTERVAL_PRESETS.map((ms) => (
+                    <option key={ms} value={ms}>
+                      {ms}ms
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Detent ±{safeSceneGlideSnapWindowPct}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={15}
+                  step={1}
+                  value={safeSceneGlideSnapWindowPct}
+                  onChange={(e) => setSceneGlideSnapWindowPct(Number(e.target.value))}
+                />
+              </label>
+              <button type="button" onClick={() => jumpSceneGlideToPct(safeSceneGlideMinPct)}>
+                Jump Min ({safeSceneGlideMinPct}%)
+              </button>
+              <button
+                type="button"
+                onClick={() =>
+                  jumpSceneGlideToPct(Math.round((safeSceneGlideMinPct + safeSceneGlideMaxPct) / 2))
+                }
+              >
+                Jump Mid
+              </button>
+              <button type="button" onClick={() => jumpSceneGlideToPct(safeSceneGlideMaxPct)}>
+                Jump Max ({safeSceneGlideMaxPct}%)
+              </button>
+              <span>Event: {sceneGlideLastEvent}</span>
             </div>
           </span>
         </div>
