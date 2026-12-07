@@ -3164,6 +3164,46 @@ const playbackTimersRef = useRef<number[]>([]);
     }));
   };
 
+  const [sceneMorphSource, setSceneMorphSource] = useState<A13SceneSlotName>('Scene 1');
+  const [sceneMorphTarget, setSceneMorphTarget] = useState<A13SceneSlotName>('Scene 2');
+  const [sceneMorphPct, setSceneMorphPct] = useState<number>(0);
+  const safeSceneMorphPct = Math.max(0, Math.min(100, Math.round(sceneMorphPct)));
+  const safeSceneMorph = safeSceneMorphPct / 100;
+
+  const lerpAudioNum = (a: number, b: number, t: number, roundInt = true): number => {
+    const val = a + (b - a) * t;
+    return roundInt ? Math.round(val) : val;
+  };
+
+  const applyMorphedScenes = (
+    fromSlot: A13SceneSlotName,
+    toSlot: A13SceneSlotName,
+    morphRatio: number
+  ) => {
+    const snapA = a13SceneSlots[fromSlot];
+    const snapB = a13SceneSlots[toSlot];
+    if (!snapA || !snapB) return;
+    const t = Math.max(0, Math.min(1, morphRatio));
+    const useTargetFlags = t >= 0.5;
+    applyA13AudioSnapshot({
+      muteTrebleVoice: useTargetFlags ? snapB.muteTrebleVoice : snapA.muteTrebleVoice,
+      soloTrebleVoice: useTargetFlags ? snapB.soloTrebleVoice : snapA.soloTrebleVoice,
+      muteBassVoice: useTargetFlags ? snapB.muteBassVoice : snapA.muteBassVoice,
+      soloBassVoice: useTargetFlags ? snapB.soloBassVoice : snapA.soloBassVoice,
+      transposeSemitones: lerpAudioNum(snapA.transposeSemitones, snapB.transposeSemitones, t),
+      stereoPanPct: lerpAudioNum(snapA.stereoPanPct, snapB.stereoPanPct, t),
+      stereoWidthPct: lerpAudioNum(snapA.stereoWidthPct, snapB.stereoWidthPct, t),
+      reverbMixPct: lerpAudioNum(snapA.reverbMixPct, snapB.reverbMixPct, t),
+      roomSizePct: lerpAudioNum(snapA.roomSizePct, snapB.roomSizePct, t),
+      toneFilterPct: lerpAudioNum(snapA.toneFilterPct, snapB.toneFilterPct, t),
+      filterCutoffPct: lerpAudioNum(snapA.filterCutoffPct, snapB.filterCutoffPct, t),
+      compressorAmountPct: lerpAudioNum(snapA.compressorAmountPct, snapB.compressorAmountPct, t),
+      limiterCeilingPct: lerpAudioNum(snapA.limiterCeilingPct, snapB.limiterCeilingPct, t),
+      masterGainPct: lerpAudioNum(snapA.masterGainPct, snapB.masterGainPct, t),
+      masterMute: useTargetFlags ? snapB.masterMute : snapA.masterMute,
+    });
+  };
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -4506,6 +4546,66 @@ const handleRhythmSearch = () => {
               <span>
                 Active: {activeA13Scene} ({a13SceneSlots[activeA13Scene] ? 'Stored' : 'Empty'})
               </span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Scene Crossfade / Morph (A13):</span>
+              <label>
+                From:{' '}
+                <select
+                  value={sceneMorphSource}
+                  onChange={(e) => setSceneMorphSource(e.target.value as A13SceneSlotName)}
+                >
+                  {A13_SCENE_SLOT_NAMES.map((slot) => (
+                    <option key={slot} value={slot}>
+                      {slot}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                To:{' '}
+                <select
+                  value={sceneMorphTarget}
+                  onChange={(e) => setSceneMorphTarget(e.target.value as A13SceneSlotName)}
+                >
+                  {A13_SCENE_SLOT_NAMES.map((slot) => (
+                    <option key={slot} value={slot}>
+                      {slot}
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <label>
+                Morph {safeSceneMorphPct}% ({safeSceneMorph.toFixed(2)}):{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={safeSceneMorphPct}
+                  onChange={(e) => {
+                    const nextPct = Number(e.target.value);
+                    setSceneMorphPct(nextPct);
+                    applyMorphedScenes(sceneMorphSource, sceneMorphTarget, nextPct / 100);
+                  }}
+                />
+              </label>
+              <button
+                type="button"
+                disabled={!a13SceneSlots[sceneMorphSource] || !a13SceneSlots[sceneMorphTarget]}
+                onClick={() => applyMorphedScenes(sceneMorphSource, sceneMorphTarget, safeSceneMorph)}
+              >
+                Apply Morph
+              </button>
+              <button
+                type="button"
+                disabled={!a13SceneSlots[sceneMorphSource] || !a13SceneSlots[sceneMorphTarget]}
+                onClick={() => {
+                  setSceneMorphPct(50);
+                  applyMorphedScenes(sceneMorphSource, sceneMorphTarget, 0.5);
+                }}
+              >
+                50/50 Blend
+              </button>
             </div>
           </span>
         </div>
