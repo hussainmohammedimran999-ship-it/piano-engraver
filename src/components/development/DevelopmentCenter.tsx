@@ -38,6 +38,8 @@ const roadmap = JSON.parse(roadmapRaw) as {
 };
 
 const initialProgress = JSON.parse(progressRaw) as ProgressFile;
+const STORAGE_VERSION_KEY = 'piano-engraver-development-progress-sync-v1';
+
 const STORAGE_KEY = 'piano-engraver-development-progress-v1';
 
 const statusOptions: { value: Status; label: string }[] = [
@@ -66,6 +68,17 @@ const statusWeight: Record<Status, number> = {
 
 function loadProgress(): ProgressFile {
   try {
+    const fileStamp = String((initialProgress as any).updatedAt ?? initialProgress.version ?? 1);
+    const savedStamp = localStorage.getItem(STORAGE_VERSION_KEY);
+    if (savedStamp !== fileStamp) {
+      localStorage.setItem(STORAGE_VERSION_KEY, fileStamp);
+      localStorage.removeItem(STORAGE_KEY);
+      return structuredClone(initialProgress);
+    }
+  } catch {
+    // ignore storage errors
+  }
+  try {
     const saved = localStorage.getItem(STORAGE_KEY);
     if (saved) {
       const parsed = JSON.parse(saved) as ProgressFile;
@@ -74,7 +87,16 @@ function loadProgress(): ProgressFile {
       // These project-file updates must override older browser records.
       const updatedProjectTasks = [
         'A2.1.1', 'A2.1.2', 'A2.1.3',
+        'A4.1.1',
+        'A2.2.1', 'A2.2.2', 'A2.2.3',
+        'A2.3.1', 'A2.3.2', 'A2.3.3',
+        'A2.4.1', 'A2.4.2', 'A2.4.3',
         'A2.5.1', 'A2.5.2', 'A2.5.3',
+        'A3.1.1', 'A3.1.2', 'A3.1.3',
+        'A3.2.1', 'A3.2.2', 'A3.2.3',
+        'A3.3.1', 'A3.3.2', 'A3.3.3',
+        'A3.4.1',
+        'A3.4.2',
       ];
 
       for (const id of updatedProjectTasks) {

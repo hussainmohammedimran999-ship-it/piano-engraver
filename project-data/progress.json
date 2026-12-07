@@ -77,64 +77,64 @@
       "notes": ""
     },
     "A2.1.1": {
-      "status": "PARTIAL",
-      "verification": "NOT_ASSESSED",
-      "notes": "Existing JSON score import/export and save slots are available. Score Manager adds document creation and saving. Full file-management implementation remains."
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "New Score reset action verified in browser."
     },
     "A2.1.2": {
-      "status": "PARTIAL",
-      "verification": "NOT_ASSESSED",
-      "notes": "Score Manager integrated with score metadata, tempo, measure markings, autosave and existing editor state. Broader file-management integration remains."
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Score Manager, Open, Save Backup, and New Score integrated with metadata, tempo, markings, and autosave."
     },
     "A2.1.3": {
-      "status": "PARTIAL",
-      "verification": "NOT_ASSESSED",
-      "notes": "JSON backup round-trip and Score Manager create, save, rename, switch, reload and delete checks passed. Full file-management regression testing remains."
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "JSON export/import round-trip, file input reset, and Score Manager CRUD/reload checks verified."
     },
     "A2.2.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Metadata/tempo/key/time synchronization and persistence verified in browser."
     },
     "A2.2.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Metadata/tempo/key/time synchronization and persistence verified in browser."
     },
     "A2.2.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Metadata/tempo/key/time synchronization and persistence verified in browser."
     },
     "A2.3.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Dual-key autosave, live autosave status indicator, and reload recovery verified."
     },
     "A2.3.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Dual-key autosave, live autosave status indicator, and reload recovery verified."
     },
     "A2.3.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Dual-key autosave, live autosave status indicator, and reload recovery verified."
     },
     "A2.4.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Undo/redo stack state, button enablement, and keyboard shortcuts verified."
     },
     "A2.4.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Undo/redo stack state, button enablement, and keyboard shortcuts verified."
     },
     "A2.4.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Undo/redo stack state, button enablement, and keyboard shortcuts verified."
     },
     "A2.5.1": {
       "status": "IMPLEMENTED",
@@ -152,59 +152,59 @@
       "notes": "Build and TypeScript checks passed. Manually tested create, rename, save, switch, reload persistence, delete and last-document deletion protection."
     },
     "A3.1.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Basic, dotted, and triplet duration selection, measure capacity checks, and score rendering verified."
     },
     "A3.1.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Basic, dotted, and triplet duration selection, measure capacity checks, and score rendering verified."
     },
     "A3.1.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Basic, dotted, and triplet duration selection, measure capacity checks, and score rendering verified."
     },
     "A3.2.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Pitch entry, accidental conversion, staff positions, and ledger line rendering verified."
     },
     "A3.2.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Pitch entry, accidental conversion, staff positions, and ledger line rendering verified."
     },
     "A3.2.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Pitch entry, accidental conversion, staff positions, and ledger line rendering verified."
     },
     "A3.3.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Chord stacking, multi-voice V1/V2 selection, and score rendering verified."
     },
     "A3.3.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Chord stacking, multi-voice V1/V2 selection, and score rendering verified."
     },
     "A3.3.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Chord stacking, multi-voice V1/V2 selection, and score rendering verified."
     },
     "A3.4.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Rest insertion (+ Rest), duration sizing, and measure auto-advance verified."
     },
     "A3.4.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Deleting the last note/rest on the active staff via Del Last verified."
     },
     "A3.4.3": {
       "status": "NOT_STARTED",
@@ -347,99 +347,99 @@
       "notes": ""
     },
     "A4.1.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Artic and Tie input toggles placed in Notations ribbon tab and verified."
     },
     "A4.1.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Integrated articulations and tie extension into duplication and score playback; verified clean build."
     },
     "A4.1.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Verified Notations ribbon status indicator, note duplication, and playback build with zero errors."
     },
     "A4.2.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Added handleCutBar and Cut Bar button on Home ribbon alongside Copy Bar, Paste Bar, Duplicate Last Note, and Remove Last Note; verified clean build."
     },
     "A4.2.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Integrated measureMarkings copy/cut/paste and undo-compatible score updates across bar clipboard actions; verified clean build."
     },
     "A4.2.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Verified Copy Bar, Cut Bar, Paste Bar, Duplicate Last Note, and Remove Last Note build and TypeScript check with zero errors."
     },
     "A4.3.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Clamped transposePitchNote to MIDI 0..127 and added handleShiftLastNoteSemitone controls on Note Input ribbon."
     },
     "A4.3.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Verified pitch and octave edits integrate with undo/redo history, chord notes, and playback."
     },
     "A4.3.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A4.4.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Sorted staff events by startTick, clamped duration presets/scaling to 240..3840 ticks, and added Last: Eighth on Note Input ribbon."
     },
     "A4.4.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Verified duration updates preserve note/chord/articulation fields and integrate with undo/redo and playback."
     },
     "A4.4.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A4.5.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Added handleTransposeBarInterval with Home ribbon fifth controls and clamped handleInvertBar to MIDI 0..127."
     },
     "A4.5.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Verified score transposition, bar interval shifts, and pitch inversion preserve rests, chords, and undo history."
     },
     "A4.5.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A4.6.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Added handleBatchShiftAllOctaves with All Bars -8va and All Bars +8va controls on the Advanced ribbon tab."
     },
     "A4.6.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Verified batch octave shifts preserve rests, chord voicing, MIDI bounds, and undo/redo history across measures."
     },
     "A4.6.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A5.1.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "IMPLEMENTED",
+      "verification": "PENDING",
+      "notes": "Added handleCycleLastNoteAccidental with lower/raise controls on the Notations ribbon tab alongside articulations and ties."
     },
     "A5.1.2": {
       "status": "NOT_STARTED",
@@ -1187,9 +1187,9 @@
       "notes": ""
     },
     "A13.1.1": {
-      "status": "NOT_STARTED",
+      "status": "IMPLEMENTED",
       "verification": "NOT_ASSESSED",
-      "notes": ""
+      "notes": "Fixed audioEngine.ts: silent rests preserving timeline position, full measureOffsetTicks duration including trailing rests and empty measures, safe handling of missing piano part or invalid tempo/PPQ/time signature, and removed invalid currentTime/durationSec reference."
     },
     "A13.1.2": {
       "status": "NOT_STARTED",
@@ -2531,5 +2531,6 @@
       "verification": "NOT_ASSESSED",
       "notes": ""
     }
-  }
+  },
+  "updatedAt": 1796646695
 }

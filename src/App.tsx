@@ -81,10 +81,16 @@ const createDocumentId = () =>
 
 const PITCH_CLASSES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 const DURATIONS = [
-  { label: 'Whole', symbol: '𝅝', ticks: 3840 },
-  { label: 'Half', symbol: '𝅗𝅥', ticks: 1920 },
-  { label: 'Quarter', symbol: '♩', ticks: 960 },
-  { label: 'Eighth', symbol: '♪', ticks: 480 },
+  { label: 'Whole', ticks: 3840 },
+  { label: 'Dotted Half', ticks: 2880 },
+  { label: 'Half', ticks: 1920 },
+  { label: 'Dotted Quarter', ticks: 1440 },
+  { label: 'Quarter', ticks: 960 },
+  { label: 'Quarter Triplet', ticks: 640 },
+  { label: 'Dotted Eighth', ticks: 720 },
+  { label: 'Eighth', ticks: 480 },
+  { label: 'Eighth Triplet', ticks: 320 },
+  { label: 'Sixteenth', ticks: 240 },
 ];
 
 const REST_SYMBOLS: Record<number, string> = {
@@ -111,23 +117,32 @@ export default function App() {
   const setRangeStartBar = (v: number) => { rangeStartBar = v; };
   const setRangeEndBar = (v: number) => { rangeEndBar = v; };
   const [score, setScoreState] = useState<ScoreDocument>((() => {
-      try {
-        const raw = localStorage.getItem('piano-engraver:v1');
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (parsed?.parts?.[0]?.measures?.length > 0) {
-            return parsed;
+      for (const storageKey of ['piano-engraver:v1', 'piano-engraver:v1:backup']) {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed?.parts?.[0]?.measures?.length > 0) {
+              return parsed;
+            }
           }
+        } catch {
+          // Try next recovery key
         }
-      } catch {
-        // Ignore storage read issues
       }
       return INITIAL_SCORE;
     }));
   const scoreRef = useRef<ScoreDocument>(score);
   const pastRef = useRef<ScoreDocument[]>([]);
   const futureRef = useRef<ScoreDocument[]>([]);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
   const quizModeRef = useRef(false);
+
+  const syncHistoryFlags = () => {
+    setCanUndo(pastRef.current.length > 0);
+    setCanRedo(futureRef.current.length > 0);
+  };
 
   const setScore = (
     update: ScoreDocument | ((prev: ScoreDocument) => ScoreDocument)
@@ -141,6 +156,7 @@ export default function App() {
       pastRef.current.push(structuredClone(current));
       if (pastRef.current.length > 100) pastRef.current.shift();
       futureRef.current = [];
+      syncHistoryFlags();
     }
 
     scoreRef.current = next;
@@ -165,8 +181,10 @@ const [rhythmMessage, setRhythmMessage] = useState('');
 
   const keySignature = scoreMeasures[0]?.keySignature ?? "C";
   const setKeySignature = (nextKey: string) => {
+    if (!nextKey) return;
     setScore((prev) => {
       const next = structuredClone(prev);
+      if (!next.parts?.[0]?.measures) return prev;
       next.parts[0].measures.forEach((measure) => {
         measure.keySignature = nextKey;
       });
@@ -178,16 +196,30 @@ const [rhythmMessage, setRhythmMessage] = useState('');
   const timeSignature = `${meter.beats}/${meter.beatType}`;
   const setTimeSignature = (nextMeter: string) => {
     const [beats, beatType] = nextMeter.split("/").map(Number);
-    if (!beats || !beatType) return;
+    if (!Number.isFinite(beats) || !Number.isFinite(beatType) || beats <= 0 || beatType <= 0) {
+      return;
+    }
     setScore((prev) => {
       const next = structuredClone(prev);
+      if (!next.parts?.[0]?.measures) return prev;
       next.parts[0].measures.forEach((measure) => {
         measure.timeSignature = { beats, beatType };
       });
       return next;
     });
   };
-  const [tempoBpm, setTempoBpm] = useState<number>(96);
+  const [tempoBpm, setTempoBpm] = useState<number>(INITIAL_SCORE.tempoBpm);
+  const updateTempoBpm = (nextTempo: number) => {
+    if (!Number.isFinite(nextTempo)) return;
+    const clamped = Math.min(320, Math.max(20, Math.round(nextTempo)));
+    setTempoBpm(clamped);
+    setScore((prev) => {
+      if (prev.tempoBpm === clamped) return prev;
+      const next = structuredClone(prev);
+      next.tempoBpm = clamped;
+      return next;
+    });
+  };
   const [quizScore, setQuizScore] = useState<number>(0);
   const [quizStreak, setQuizStreak] = useState<number>(0);
   const [quizAttempts, setQuizAttempts] = useState<number>(0);
@@ -229,6 +261,7 @@ const [rhythmMessage, setRhythmMessage] = useState('');
     isSharp: d.isSharp,
   }));
   const [activeStaff, setActiveStaff] = useState<0 | 1>(0);
+  const [activeVoice, setActiveVoice] = useState<1 | 2>(1);
   const [selectedDuration, setSelectedDuration] = useState<number>(960);
   const [chordStackMode, setChordStackMode] = useState<boolean>(false);
   const [selectedAccidental, setSelectedAccidental] = useState<'' | '#' | 'b'>('');
@@ -246,7 +279,12 @@ const [rhythmMessage, setRhythmMessage] = useState('');
     return () => window.removeEventListener('resize', handleResize);
   }, []);
 
-  const handlePianoKeyPress = async (pitch: string) => {
+  const handlePianoKeyPress = async (rawPitch: string) => {
+    const match = /^([A-G])([#b]?)(-?\d+)$/.exec(rawPitch);
+    const pitch =
+      match && selectedAccidental && !match[2]
+        ? `${match[1]}${selectedAccidental}${match[3]}`
+        : rawPitch;
     setActiveKeyPitch(pitch);
     window.setTimeout(() => {
       setActiveKeyPitch((cur) => (cur === pitch ? null : cur));
@@ -345,11 +383,72 @@ const [rhythmMessage, setRhythmMessage] = useState('');
         startTick,
         durationTicks: dur,
         staffIndex: activeStaff,
-        voice: 1,
+        voice: activeVoice,
         notes: [{ scientific: pitch, midi }],
       };
 
       measure.events.push(newEvent);
+      return next;
+    });
+  };
+
+  const handleInsertRest = () => {
+    setStatusMsg(null);
+    setScore((prev) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      if (!measures || measures.length === 0) return prev;
+
+      let targetIdx = Math.min(Math.max(activeMeasure, 0), measures.length - 1);
+      let measure = measures[targetIdx];
+      const dur = selectedDuration;
+      const measureTicks =
+        (measure.timeSignature?.beats ?? 4) *
+        (next.ppq * 4) /
+        (measure.timeSignature?.beatType ?? 4);
+
+      if (dur > measureTicks) {
+        setStatusMsg('The selected rest duration is longer than this measure.');
+        return prev;
+      }
+
+      let staffEvents = measure.events.filter(
+        (ev: any) => ev.staffIndex === activeStaff
+      );
+      const used = staffEvents.reduce(
+        (max: number, ev: any) => Math.max(max, ev.startTick + ev.durationTicks),
+        0
+      );
+
+      if (used + dur > measureTicks) {
+        const fresh = {
+          number: measures.length + 1,
+          timeSignature: measure.timeSignature ?? { beats: 4, beatType: 4 },
+          keySignature: measure.keySignature ?? 'C',
+          events: [],
+        };
+        measures.push(fresh);
+        targetIdx = measures.length - 1;
+        measure = fresh;
+        staffEvents = [];
+        setRangeStartBar(targetIdx);
+        setStatusMsg(`Auto-advanced to Measure ${targetIdx + 1}.`);
+      }
+
+      const startTick = staffEvents.reduce(
+        (max: number, ev: any) => Math.max(max, ev.startTick + ev.durationTicks),
+        0
+      );
+
+      measure.events.push({
+        id: createEventId(),
+        startTick,
+        durationTicks: dur,
+        staffIndex: activeStaff,
+        voice: activeVoice,
+        isRest: true,
+        notes: [],
+      });
       return next;
     });
   };
@@ -362,15 +461,22 @@ const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
   const [quizPitches, setQuizPitches] = useState<string[]>(['C4']);
   const [quizOptions, setQuizOptions] = useState<string[]>(['C4', 'D4', 'E4', 'G4']);
   const [savedCompositionBackup, setSavedCompositionBackup] = useState<any>(null);
+  const [lastAutosaveAt, setLastAutosaveAt] = useState<string | null>(null);
+  const [autosaveError, setAutosaveError] = useState<boolean>(false);
 
   useEffect(() => {
     if (quizMode) return;
 
     const saveTimer = window.setTimeout(() => {
       try {
-        localStorage.setItem('piano-engraver:v1', JSON.stringify(score));
+        const serialized = JSON.stringify(score);
+        localStorage.setItem('piano-engraver:v1', serialized);
+        localStorage.setItem('piano-engraver:v1:backup', serialized);
+        setLastAutosaveAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        setAutosaveError(false);
       } catch (error) {
         console.error('Could not autosave score:', error);
+        setAutosaveError(true);
       }
     }, 300);
 
@@ -596,6 +702,7 @@ const playbackTimersRef = useRef<number[]>([]);
 
   const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
     const reader = new FileReader();
@@ -842,6 +949,8 @@ const playbackTimersRef = useRef<number[]>([]);
         setMeasureMarkings(activeDocument.measureMarkings ?? {});
         pastRef.current = [];
         futureRef.current = [];
+        setCanUndo(false);
+        setCanRedo(false);
       }
 
       // Persist the initial library, including a newly seeded first document.
@@ -1071,6 +1180,25 @@ const playbackTimersRef = useRef<number[]>([]);
   };
 
 
+  const handleCycleLastNoteAccidental = (step: -1 | 1) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      const events = (measure?.events ?? [])
+        .filter((ev: any) => ev.staffIndex === activeStaff)
+        .sort((a: any, b: any) => a.startTick - b.startTick);
+      for (let i = events.length - 1; i >= 0; i--) {
+        const event = events[i];
+        if (!event.isRest && Array.isArray(event.notes) && event.notes.length > 0) {
+          event.notes = event.notes.map((note: any) => transposePitchNote(note, step));
+          break;
+        }
+      }
+      return next;
+    });
+    setStatusMsg(`Adjusted last note accidental (${step > 0 ? "♯ / raised" : "♭ / lowered"}).`);
+  };
+
   const toggleLastEventModifier = (kind: "articulation" | "tie", value?: "none" | "staccato" | "accent" | "tenuto") => {
     if (kind === "articulation" && value) setActiveArticulation(value);
     if (kind === "tie") setTieNextNote((t) => !t);
@@ -1119,9 +1247,32 @@ const playbackTimersRef = useRef<number[]>([]);
     const currentMidi = typeof note.midi === "number"
       ? note.midi
       : Note.midi(String(note.scientific ?? ""));
-    if (currentMidi === null || currentMidi === undefined) return note;
-    const midi = currentMidi + semitones;
+    if (currentMidi === null || currentMidi === undefined || !Number.isFinite(currentMidi)) return note;
+    const midi = Math.max(0, Math.min(127, Math.round(currentMidi + semitones)));
     return { ...note, scientific: midiToScientific(midi), midi };
+  };
+
+  const handleShiftLastNoteSemitone = (deltaSemis: number) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      if (!measure) {
+        setStatusMsg("Measure not found.");
+        return prev;
+      }
+      const events = (measure.events ?? [])
+        .filter((ev: any) => ev.staffIndex === activeStaff)
+        .sort((a: any, b: any) => a.startTick - b.startTick);
+      for (let i = events.length - 1; i >= 0; i--) {
+        const event = events[i];
+        if (!event.isRest && Array.isArray(event.notes) && event.notes.length > 0) {
+          event.notes = event.notes.map((note: any) => transposePitchNote(note, deltaSemis));
+          break;
+        }
+      }
+      return next;
+    });
+    setStatusMsg(`Shifted last note by ${deltaSemis > 0 ? `+${deltaSemis}` : deltaSemis} semitone.`);
   };
 
   const handleTransposeSemitones = (delta: number) => {
@@ -1187,6 +1338,20 @@ const playbackTimersRef = useRef<number[]>([]);
     if (!cur) return;
     barClipboardRef.current = structuredClone(cur);
     setStatusMsg(`Copied Measure ${rangeStartBar + 1}.`);
+  };
+
+  const handleCutBar = () => {
+    const cur = score.parts?.[0]?.measures?.[rangeStartBar];
+    if (!cur) return;
+    barClipboardRef.current = structuredClone(cur);
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      if (!measure) return prev;
+      measure.events = [];
+      return next;
+    });
+    setStatusMsg(`Cut Measure ${rangeStartBar + 1}.`);
   };
 
   const handlePasteBar = () => {
@@ -1342,13 +1507,27 @@ const playbackTimersRef = useRef<number[]>([]);
   };
 
   const handleSetLastEventDuration = (ticks: number) => {
+    const clampedTicks = Math.max(240, Math.min(3840, Math.round(Number(ticks) || 960)));
     setScore((prev: any) => {
       const next = structuredClone(prev);
-      const events = next.parts?.[0]?.measures?.[rangeStartBar]?.events
-        ?.filter((event: any) => event.staffIndex === activeStaff) ?? [];
+      const events = (next.parts?.[0]?.measures?.[rangeStartBar]?.events ?? [])
+        .filter((event: any) => event.staffIndex === activeStaff)
+        .sort((a: any, b: any) => a.startTick - b.startTick);
       if (events.length) {
-        events[events.length - 1].durationTicks = ticks;
-        setStatusMsg(`Set last event to ${ticks === 3840 ? "Whole" : ticks === 1920 ? "Half" : ticks === 960 ? "Quarter" : "Custom"}.`);
+        events[events.length - 1].durationTicks = clampedTicks;
+        const label =
+          clampedTicks === 3840
+            ? "Whole"
+            : clampedTicks === 1920
+            ? "Half"
+            : clampedTicks === 960
+            ? "Quarter"
+            : clampedTicks === 480
+            ? "Eighth"
+            : `${clampedTicks} ticks`;
+        setStatusMsg(`Set last event to ${label}.`);
+      } else {
+        setStatusMsg("No events to update in this bar/staff.");
       }
       return next;
     });
@@ -1587,6 +1766,21 @@ const playbackTimersRef = useRef<number[]>([]);
   };
 
   
+  const handleTransposeBarInterval = (semitones: number, intervalLabel: string) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      if (!measure) return prev;
+      (measure.events ?? []).forEach((event: any) => {
+        if (event.staffIndex === activeStaff && !event.isRest && Array.isArray(event.notes)) {
+          event.notes = event.notes.map((note: any) => transposePitchNote(note, semitones));
+        }
+      });
+      return next;
+    });
+    setStatusMsg(`Shifted Measure ${rangeStartBar + 1} (Staff ${activeStaff + 1}) by ${intervalLabel}.`);
+  };
+
   const handleInvertBar = () => {
     const pivotMidi = 60;
     setScore((prev: any) => {
@@ -1602,8 +1796,8 @@ const playbackTimersRef = useRef<number[]>([]);
             const currentMidi = typeof note.midi === "number"
               ? note.midi
               : Note.midi(String(note.scientific ?? ""));
-            if (currentMidi === null || currentMidi === undefined) return note;
-            const midi = 2 * pivotMidi - currentMidi;
+            if (currentMidi === null || currentMidi === undefined || !Number.isFinite(currentMidi)) return note;
+            const midi = Math.max(0, Math.min(127, Math.round(2 * pivotMidi - currentMidi)));
             return { ...note, scientific: midiToScientific(midi), midi };
           });
         }
@@ -1616,8 +1810,9 @@ const playbackTimersRef = useRef<number[]>([]);
   const handleScaleLastDuration = (factor: 0.5 | 2) => {
     setScore((prev: any) => {
       const next = structuredClone(prev);
-      const events = next.parts?.[0]?.measures?.[rangeStartBar]?.events
-        ?.filter((event: any) => event.staffIndex === activeStaff) ?? [];
+      const events = (next.parts?.[0]?.measures?.[rangeStartBar]?.events ?? [])
+        .filter((event: any) => event.staffIndex === activeStaff)
+        .sort((a: any, b: any) => a.startTick - b.startTick);
       if (events.length) {
         const last = events[events.length - 1];
         last.durationTicks = Math.max(
@@ -1878,8 +2073,10 @@ const playbackTimersRef = useRef<number[]>([]);
     if (!previous) return;
 
     futureRef.current.push(structuredClone(scoreRef.current));
+    if (futureRef.current.length > 100) futureRef.current.shift();
     scoreRef.current = previous;
     setScoreState(previous);
+    syncHistoryFlags();
     setStatusMsg('Undo');
   };
 
@@ -1888,8 +2085,10 @@ const playbackTimersRef = useRef<number[]>([]);
     if (!next) return;
 
     pastRef.current.push(structuredClone(scoreRef.current));
+    if (pastRef.current.length > 100) pastRef.current.shift();
     scoreRef.current = next;
     setScoreState(next);
+    syncHistoryFlags();
     setStatusMsg('Redo');
   };
 
@@ -1995,13 +2194,13 @@ const handleRhythmSearch = () => {
           Development Center
         </button>
           <button type="button" onClick={handleUndo}
-            disabled={pastRef.current.length === 0}
-            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontWeight: 650, opacity: pastRef.current.length === 0 ? 0.45 : 1 }}>
+            disabled={!canUndo}
+            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontWeight: 650, opacity: !canUndo ? 0.45 : 1 }}>
             ↶ Undo
           </button>
           <button type="button" onClick={handleRedo}
-            disabled={futureRef.current.length === 0}
-            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontWeight: 650, opacity: futureRef.current.length === 0 ? 0.45 : 1 }}>
+            disabled={!canRedo}
+            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontWeight: 650, opacity: !canRedo ? 0.45 : 1 }}>
             ↷ Redo
           </button>
         </div>
@@ -2402,7 +2601,7 @@ const handleRhythmSearch = () => {
 
       <div className="no-print" style={{ marginTop: "8px", padding: "6px 10px", borderRadius: "8px", background: "#f1f5f9", fontSize: "12px", color: "#334155", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
           <span>Bars: <strong>{score?.parts?.[0]?.measures?.length ?? 1}</strong> • Active Bar: <strong>{rangeStartBar + 1}</strong> • Staff: <strong>{activeStaff === 0 ? "Treble" : "Bass"}</strong></span>
-          <span>Notes: <strong>{totalScoreNotes}</strong></span> • <span>Meter: <strong>{String(timeSignature ?? "4/4")}</strong></span> • <span>BPM: <strong>{tempoBpm}</strong></span> • <span>Quiz: <strong>{quizScore}/{quizAttempts}</strong></span> • <span>Streak: <strong>{quizStreak}</strong></span> • <span>Articulation: <strong>{activeArticulation}</strong> • Tie: <strong>{tieNextNote ? "ON" : "OFF"}</strong></span>
+          <span>Notes: <strong>{totalScoreNotes}</strong></span> • <span>Meter: <strong>{String(timeSignature ?? "4/4")}</strong></span> • <span>BPM: <strong>{tempoBpm}</strong></span> • <span>Quiz: <strong>{quizScore}/{quizAttempts}</strong></span> • <span>Streak: <strong>{quizStreak}</strong></span> • <span>Articulation: <strong>{activeArticulation}</strong> • Tie: <strong>{tieNextNote ? "ON" : "OFF"}</strong></span> • <span>{autosaveError ? <strong style={{ color: "#dc2626" }}>Autosave failed</strong> : lastAutosaveAt ? <>Autosaved: <strong>{lastAutosaveAt}</strong></> : "Autosave ready"}</span>
         </div>
         {statusMsg && <div style={{ color: "#b45309", marginBottom: 8, fontSize: "0.85rem" }}>{statusMsg}</div>}
       <div className="no-print piano-keyboard-dock" style={{ marginBottom: '12px', padding: '10px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '10px' }}>
@@ -2549,7 +2748,7 @@ const handleRhythmSearch = () => {
               min={40}
               max={200}
               value={tempoBpm}
-              onChange={(e) => setTempoBpm(Number(e.target.value))}
+              onChange={(e) => updateTempoBpm(Number(e.target.value))}
             />
           </label>
         </div>
@@ -2574,7 +2773,10 @@ const handleRhythmSearch = () => {
             <button onClick={handleLoadCadenceTemplate}>I–IV–V–I Cadence</button>
             <button onClick={() => handleTransposeSemitones(-1)}>−1 Semitone</button>
             <button onClick={() => handleTransposeSemitones(1)}>+1 Semitone</button>
+            <button onClick={() => handleTransposeBarInterval(-7, "down a 5th")}>Bar −5th</button>
+            <button onClick={() => handleTransposeBarInterval(7, "up a 5th")}>Bar +5th</button>
             <button onClick={handleCopyBar}>Copy Bar</button>
+            <button onClick={handleCutBar}>Cut Bar</button>
             <button onClick={handlePasteBar}>Paste Bar</button>
             {[1, 2, 3].map((slot) => <button key={slot} onClick={() => handleSaveSlot(slot)}>Save S{slot}</button>)}
             {[1, 2, 3].map((slot) => <button key={slot} onClick={() => handleLoadSlot(slot)}>Load S{slot}</button>)}
@@ -2583,8 +2785,11 @@ const handleRhythmSearch = () => {
             {DURATIONS.map((d) => <button key={d.ticks} onClick={() => { setChordStackMode(false); setSelectedDuration(d.ticks); }}
               style={{ fontWeight: selectedDuration === d.ticks ? 800 : 500, background: selectedDuration === d.ticks ? '#dbeafe' : '#fff' }}>{d.label}</button>)}
             <button onClick={handleAddRest}>＋ Add Rest</button>
+            <button onClick={() => handleShiftLastNoteSemitone(-1)}>Last Note −1st</button>
+            <button onClick={() => handleShiftLastNoteSemitone(1)}>Last Note +1st</button>
             <button onClick={() => handleShiftLastNoteOctave(-1)}>Last Note −8va</button>
             <button onClick={() => handleShiftLastNoteOctave(1)}>Last Note +8va</button>
+            <button onClick={() => handleSetLastEventDuration(480)}>Last: Eighth</button>
             <button onClick={() => handleSetLastEventDuration(960)}>Last: Quarter</button>
             <button onClick={() => handleSetLastEventDuration(1920)}>Last: Half</button>
             <button onClick={() => handleSetLastEventDuration(3840)}>Last: Whole</button>
@@ -2602,7 +2807,52 @@ const handleRhythmSearch = () => {
                 {art === 'none' ? 'Plain' : art}
               </button>)}
             <button onClick={() => toggleLastEventModifier('tie')}>Tie</button>
+            <button onClick={() => handleCycleLastNoteAccidental(-1)}>♭ Lower</button>
+            <button onClick={() => handleCycleLastNoteAccidental(1)}>♯ Raise</button>
+            <button
+              type="button"
+              onClick={() =>
+                setActiveArticulation((prev) =>
+                  prev === 'none'
+                    ? 'staccato'
+                    : prev === 'staccato'
+                    ? 'accent'
+                    : prev === 'accent'
+                    ? 'tenuto'
+                    : 'none'
+                )
+              }
+              style={{
+                background: activeArticulation !== 'none' ? '#ede9fe' : '#fff',
+                fontWeight: 600,
+              }}
+            >
+              {`Artic: ${activeArticulation}`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTieNextNote((t) => !t)}
+              style={{
+                background: tieNextNote ? '#dcfce7' : '#fff',
+                fontWeight: 600,
+              }}
+            >
+              {tieNextNote ? 'Tie: ON' : 'Tie: OFF'}
+            </button>
             <button onClick={handleCycleBarDynamic}>Cycle Dynamic</button>
+            <span
+              style={{
+                padding: '5px 10px',
+                borderRadius: '6px',
+                background: '#eef2ff',
+                border: '1px solid #c7d2fe',
+                color: '#1e1b4b',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+              }}
+            >
+              {`New notes: Artic = ${activeArticulation} · Tie = ${tieNextNote ? 'ON' : 'OFF'}`}
+            </span>
           </>}
           {activeRibbonTab === 'Measures' && <>
             <button onClick={handlePrevBar}>◀ Previous Bar</button>
@@ -2812,7 +3062,11 @@ const handleRhythmSearch = () => {
           <input
             type="text"
             value={scoreTitle}
-            onChange={(e) => setScoreTitle(e.target.value)}
+            onChange={(e) => {
+              const nextTitle = e.target.value;
+              setScoreTitle(nextTitle);
+              setScore((prev) => ({ ...prev, title: nextTitle }));
+            }}
             aria-label="Score Title"
             style={{ width: "100%", textAlign: "center", fontSize: "22px", fontWeight: 700, fontFamily: "Georgia, serif", border: "none", background: "transparent", color: "#0f172a" }}
           />
@@ -2821,7 +3075,11 @@ const handleRhythmSearch = () => {
             <input
               type="text"
               value={scoreComposer}
-              onChange={(e) => setScoreComposer(e.target.value)}
+              onChange={(e) => {
+              const nextComposer = e.target.value;
+              setScoreComposer(nextComposer);
+              setScore((prev) => ({ ...prev, composer: nextComposer }));
+            }}
               aria-label="Composer Name"
               style={{ textAlign: "right", fontSize: "13px", fontStyle: "italic", fontFamily: "Georgia, serif", border: "none", background: "transparent", color: "#334155" }}
             />
@@ -2880,6 +3138,34 @@ const handleRhythmSearch = () => {
             }}
           >
             {chordStackMode ? 'Stacking Chord: ON' : '+ Stack Chord'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveVoice((v) => (v === 1 ? 2 : 1))}
+            style={{
+              padding: '6px 10px',
+              borderRadius: '6px',
+              border: '1px solid #d1d5db',
+              background: activeVoice === 2 ? '#fef3c7' : '#fff',
+              color: '#111827',
+              fontWeight: 700,
+            }}
+          >
+            {`V${activeVoice}`}
+          </button>
+          <button
+            type="button"
+            onClick={handleInsertRest}
+            style={{
+              padding: '6px 10px',
+              borderRadius: '6px',
+              border: '1px solid #d1d5db',
+              background: '#f9fafb',
+              color: '#111827',
+              fontWeight: 600,
+            }}
+          >
+            + Rest
           </button>
         </div>
 

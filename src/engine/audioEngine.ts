@@ -23,37 +23,59 @@ class AudioEngine {
   }
 
   public async playScore(doc: ScoreDocument, onComplete?: () => void) {
-    await Tone.start();
-    const synth = this.ensureSynth();
-    const now = Tone.now() + 0.05;
-    const secondsPerTick = 60 / doc.tempoBpm / doc.ppq;
+    const pianoPart = doc.parts?.[0];
+    const measures = pianoPart?.measures ?? [];
+
+    const tempo = Number.isFinite(doc.tempoBpm) && doc.tempoBpm > 0
+      ? doc.tempoBpm
+      : 100;
+    const ppq = Number.isFinite(doc.ppq) && doc.ppq > 0
+      ? doc.ppq
+      : 960;
+
+    const secondsPerTick = 60 / tempo / ppq;
 
     let measureOffsetTicks = 0;
-    let maxEndTime = now;
 
-    const pianoPart = doc.parts[0];
-    for (const measure of pianoPart.measures) {
-      const measureTicks = (measure.timeSignature.beats / measure.timeSignature.beatType) * 4 * doc.ppq;
+    await Tone.start();
+    const now = Tone.now() + 0.05;
 
-      for (const ev of measure.events) {
-        if (ev.isRest) { currentTime += durationSec; continue; }
-        if (ev.notes.length === 0) continue;
+    const synth = measures.some((measure) =>
+      measure.events.some((event) => !event.isRest && event.notes.length > 0)
+    ) ? this.ensureSynth() : null;
 
-        const startSec = now + (measureOffsetTicks + ev.startTick) * secondsPerTick;
-        const durSec = Math.max(0.08, ev.durationTicks * secondsPerTick * 0.92);
-        const pitches = ev.notes.map((n) => n.scientific);
+    for (const measure of measures) {
+      const beats = measure.timeSignature.beats;
+      const beatType = measure.timeSignature.beatType;
 
-        synth.triggerAttackRelease(pitches, durSec, startSec);
-        if (startSec + durSec > maxEndTime) {
-          maxEndTime = startSec + durSec;
-        }
+      const measureTicks =
+        Number.isFinite(beats) && beats > 0 &&
+        Number.isFinite(beatType) && beatType > 0
+          ? (beats / beatType) * 4 * ppq
+          : 0;
+
+      for (const event of measure.events) {
+        if (event.isRest || event.notes.length === 0 || !synth) continue;
+
+        const startSec =
+          now + (measureOffsetTicks + event.startTick) * secondsPerTick;
+
+        const durationSec = Math.max(
+          0.08,
+          event.durationTicks * secondsPerTick * 0.92
+        );
+
+        const pitches = event.notes.map((note) => note.scientific);
+
+        synth.triggerAttackRelease(pitches, durationSec, startSec);
       }
+
       measureOffsetTicks += measureTicks;
     }
 
     if (onComplete) {
-      const totalMs = (maxEndTime - now) * 1000 + 150;
-      setTimeout(onComplete, totalMs);
+      const totalMs = measureOffsetTicks * secondsPerTick * 1000 + 150;
+      window.setTimeout(onComplete, totalMs);
     }
   }
 }

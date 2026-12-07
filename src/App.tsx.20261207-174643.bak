@@ -1,0 +1,3142 @@
+import * as Tone from 'tone';
+import React, { useState, useEffect, useRef } from 'react';
+import { Note, Chord } from 'tonal';
+import type { ScoreDocument, ScoreEvent } from './types/score';
+import { GrandStaffCanvas } from './components/GrandStaffCanvas';
+import { audioEngine } from './engine/audioEngine';
+import { searchMotif, searchRhythm } from './engine/motifSearch';
+import { DevelopmentCenter } from './components/development/DevelopmentCenter';
+let rangeStartBar = 0;
+let rangeEndBar = 999;
+const createEventId = (): string => {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+  return `event-${Date.now()}-${Math.random().toString(36).slice(2, 11)}`;
+};
+
+const INITIAL_SCORE: ScoreDocument = {
+  id: 'proto-1',
+  title: 'Grand Staff Prototype',
+  composer: 'Teacher & Student',
+  tempoBpm: 100,
+  ppq: 960,
+  parts: [
+    {
+      id: 'piano-1',
+      name: 'Piano',
+      instrument: 'piano',
+      staves: [
+        { index: 0, clef: 'treble' },
+        { index: 1, clef: 'bass' },
+      ],
+      measures: [
+        {
+          number: 1,
+          timeSignature: { beats: 4, beatType: 4 },
+          keySignature: 'C',
+          events: [
+            {
+              id: 'e1',
+              startTick: 0,
+              durationTicks: 1920,
+              staffIndex: 0,
+              voice: 1,
+              notes: [
+                { scientific: 'C4', midi: 60 },
+                { scientific: 'E4', midi: 64 },
+                { scientific: 'G4', midi: 67 },
+              ],
+            },
+            {
+              id: 'b1',
+              startTick: 0,
+              durationTicks: 1920,
+              staffIndex: 1,
+              voice: 1,
+              notes: [
+                { scientific: 'C3', midi: 48 },
+                { scientific: 'G3', midi: 55 },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ],
+};
+
+type ScoreLibraryDocument = {
+  id: string;
+  title: string;
+  composer: string;
+  tempoBpm: number;
+  measureMarkings: Record<number, { dynamic?: string; pedal?: boolean }>;
+  score: ScoreDocument;
+  updatedAt: string;
+};
+
+const createDocumentId = () =>
+  `score-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+
+const PITCH_CLASSES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
+const DURATIONS = [
+  { label: 'Whole', ticks: 3840 },
+  { label: 'Dotted Half', ticks: 2880 },
+  { label: 'Half', ticks: 1920 },
+  { label: 'Dotted Quarter', ticks: 1440 },
+  { label: 'Quarter', ticks: 960 },
+  { label: 'Quarter Triplet', ticks: 640 },
+  { label: 'Dotted Eighth', ticks: 720 },
+  { label: 'Eighth', ticks: 480 },
+  { label: 'Eighth Triplet', ticks: 320 },
+  { label: 'Sixteenth', ticks: 240 },
+];
+
+const REST_SYMBOLS: Record<number, string> = {
+  3840: '𝄻',
+  1920: '𝄼',
+  960: '𝄽',
+  480: '𝄾',
+};
+
+export default function App() {
+  const [showDevelopmentCenter, setShowDevelopmentCenter] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark' | 'amoled' | 'system'>(() => {
+    const saved = localStorage.getItem('piano-engraver-theme');
+    return saved === 'light' || saved === 'dark' || saved === 'amoled' || saved === 'system'
+      ? saved : 'light';
+  });
+
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem('piano-engraver-theme', theme);
+  }, [theme]);
+  // @ts-nocheck
+
+  const setRangeStartBar = (v: number) => { rangeStartBar = v; };
+  const setRangeEndBar = (v: number) => { rangeEndBar = v; };
+  const [score, setScoreState] = useState<ScoreDocument>((() => {
+      for (const storageKey of ['piano-engraver:v1', 'piano-engraver:v1:backup']) {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed?.parts?.[0]?.measures?.length > 0) {
+              return parsed;
+            }
+          }
+        } catch {
+          // Try next recovery key
+        }
+      }
+      return INITIAL_SCORE;
+    }));
+  const scoreRef = useRef<ScoreDocument>(score);
+  const pastRef = useRef<ScoreDocument[]>([]);
+  const futureRef = useRef<ScoreDocument[]>([]);
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
+  const quizModeRef = useRef(false);
+
+  const syncHistoryFlags = () => {
+    setCanUndo(pastRef.current.length > 0);
+    setCanRedo(futureRef.current.length > 0);
+  };
+
+  const setScore = (
+    update: ScoreDocument | ((prev: ScoreDocument) => ScoreDocument)
+  ) => {
+    const current = scoreRef.current;
+    const next = typeof update === 'function' ? update(current) : update;
+
+    if (next === current) return;
+
+    if (!quizModeRef.current) {
+      pastRef.current.push(structuredClone(current));
+      if (pastRef.current.length > 100) pastRef.current.shift();
+      futureRef.current = [];
+      syncHistoryFlags();
+    }
+
+    scoreRef.current = next;
+    setScoreState(next);
+  };
+
+  const scoreMeasures = score.parts?.[0]?.measures ?? [];
+  const [motifInput, setMotifInput] = useState('60, 62, 64');
+  const [findTransposed, setFindTransposed] = useState(false);
+const [motifMatches, setMotifMatches] = useState<ReturnType<typeof searchMotif>>([]);
+const [motifMessage, setMotifMessage] = useState('');
+const [rhythmInput, setRhythmInput] = useState('960, 480, 480');
+const [rhythmSequence, setRhythmSequence] = useState<number[]>([]);
+const [proportionalRhythm, setProportionalRhythm] = useState(false);
+const [rhythmMatches, setRhythmMatches] = useState<ReturnType<typeof searchRhythm>>([]);
+const [rhythmMessage, setRhythmMessage] = useState('');
+  const totalScoreNotes = scoreMeasures.reduce(
+    (sum, measure) => sum + measure.events.reduce(
+      (count, event) => count + event.notes.length, 0
+    ), 0
+  );
+
+  const keySignature = scoreMeasures[0]?.keySignature ?? "C";
+  const setKeySignature = (nextKey: string) => {
+    if (!nextKey) return;
+    setScore((prev) => {
+      const next = structuredClone(prev);
+      if (!next.parts?.[0]?.measures) return prev;
+      next.parts[0].measures.forEach((measure) => {
+        measure.keySignature = nextKey;
+      });
+      return next;
+    });
+  };
+
+  const meter = scoreMeasures[0]?.timeSignature ?? { beats: 4, beatType: 4 };
+  const timeSignature = `${meter.beats}/${meter.beatType}`;
+  const setTimeSignature = (nextMeter: string) => {
+    const [beats, beatType] = nextMeter.split("/").map(Number);
+    if (!Number.isFinite(beats) || !Number.isFinite(beatType) || beats <= 0 || beatType <= 0) {
+      return;
+    }
+    setScore((prev) => {
+      const next = structuredClone(prev);
+      if (!next.parts?.[0]?.measures) return prev;
+      next.parts[0].measures.forEach((measure) => {
+        measure.timeSignature = { beats, beatType };
+      });
+      return next;
+    });
+  };
+  const [tempoBpm, setTempoBpm] = useState<number>(INITIAL_SCORE.tempoBpm);
+  const updateTempoBpm = (nextTempo: number) => {
+    if (!Number.isFinite(nextTempo)) return;
+    const clamped = Math.min(320, Math.max(20, Math.round(nextTempo)));
+    setTempoBpm(clamped);
+    setScore((prev) => {
+      if (prev.tempoBpm === clamped) return prev;
+      const next = structuredClone(prev);
+      next.tempoBpm = clamped;
+      return next;
+    });
+  };
+  const [quizScore, setQuizScore] = useState<number>(0);
+  const [quizStreak, setQuizStreak] = useState<number>(0);
+  const [quizAttempts, setQuizAttempts] = useState<number>(0);
+  const [activeArticulation, setActiveArticulation] = useState<"none" | "staccato" | "accent" | "tenuto">("none");
+  const [tieNextNote, setTieNextNote] = useState<boolean>(false);
+  const [keyboardInsertMode, setKeyboardInsertMode] = useState<boolean>(true);
+  const [activeKeyPitch, setActiveKeyPitch] = useState<string | null>(null);
+  const [keyboardOctaveOffset, setKeyboardOctaveOffset] = useState<number>(0);
+  const baseOctave = 4 + keyboardOctaveOffset;
+  const noteDefs = [
+    { note: 'C', isSharp: false, octAdd: 0 },
+    { note: 'C#', isSharp: true, octAdd: 0 },
+    { note: 'D', isSharp: false, octAdd: 0 },
+    { note: 'D#', isSharp: true, octAdd: 0 },
+    { note: 'E', isSharp: false, octAdd: 0 },
+    { note: 'F', isSharp: false, octAdd: 0 },
+    { note: 'F#', isSharp: true, octAdd: 0 },
+    { note: 'G', isSharp: false, octAdd: 0 },
+    { note: 'G#', isSharp: true, octAdd: 0 },
+    { note: 'A', isSharp: false, octAdd: 0 },
+    { note: 'A#', isSharp: true, octAdd: 0 },
+    { note: 'B', isSharp: false, octAdd: 0 },
+    { note: 'C', isSharp: false, octAdd: 1 },
+    { note: 'C#', isSharp: true, octAdd: 1 },
+    { note: 'D', isSharp: false, octAdd: 1 },
+    { note: 'D#', isSharp: true, octAdd: 1 },
+    { note: 'E', isSharp: false, octAdd: 1 },
+    { note: 'F', isSharp: false, octAdd: 1 },
+    { note: 'F#', isSharp: true, octAdd: 1 },
+    { note: 'G', isSharp: false, octAdd: 1 },
+    { note: 'G#', isSharp: true, octAdd: 1 },
+    { note: 'A', isSharp: false, octAdd: 1 },
+    { note: 'A#', isSharp: true, octAdd: 1 },
+    { note: 'B', isSharp: false, octAdd: 1 },
+  ];
+  const pianoKeys = noteDefs.map((d) => ({
+    note: d.note,
+    pitch: `${d.note}${baseOctave + d.octAdd}`,
+    isSharp: d.isSharp,
+  }));
+  const [activeStaff, setActiveStaff] = useState<0 | 1>(0);
+  const [activeVoice, setActiveVoice] = useState<1 | 2>(1);
+  const [selectedDuration, setSelectedDuration] = useState<number>(960);
+  const [chordStackMode, setChordStackMode] = useState<boolean>(false);
+  const [selectedAccidental, setSelectedAccidental] = useState<'' | '#' | 'b'>('');
+  const [showNoteLabels, setShowNoteLabels] = useState<boolean>(true);
+  const [isPlaying, setIsPlaying] = useState<boolean>(false);
+  const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [containerWidth, setContainerWidth] = useState<number>(window.innerWidth);
+
+  useEffect(() => {
+    const handleResize = () => {
+      setContainerWidth(Math.min(window.innerWidth, 900));
+    };
+    handleResize();
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, []);
+
+  const handlePianoKeyPress = async (rawPitch: string) => {
+    const match = /^([A-G])([#b]?)(-?\d+)$/.exec(rawPitch);
+    const pitch =
+      match && selectedAccidental && !match[2]
+        ? `${match[1]}${selectedAccidental}${match[3]}`
+        : rawPitch;
+    setActiveKeyPitch(pitch);
+    window.setTimeout(() => {
+      setActiveKeyPitch((cur) => (cur === pitch ? null : cur));
+    }, 180);
+
+    try {
+      await Tone.start();
+      const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+      synth.triggerAttackRelease(pitch, '8n');
+      window.setTimeout(() => synth.dispose(), 800);
+    } catch {
+      // Audio context may be blocked
+    }
+
+    if (!keyboardInsertMode) return;
+
+    const midi = Note.midi(pitch);
+    if (midi === null) {
+      setStatusMsg('Invalid piano note.');
+      return;
+    }
+
+    setStatusMsg(null);
+
+    setScore((prev) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+
+      if (!measures || measures.length === 0) {
+        setStatusMsg('No score measure is available.');
+        return prev;
+      }
+
+      let targetIdx = Math.max(0, Math.min(rangeStartBar, measures.length - 1));
+      let measure = measures[targetIdx];
+
+      const dur = Math.max(1, selectedDuration || 960);
+      const measureTicks =
+        (measure.timeSignature.beats / measure.timeSignature.beatType) *
+        4 *
+        next.ppq;
+
+      if (dur > measureTicks) {
+        setStatusMsg('The selected note duration is longer than this measure.');
+        return prev;
+      }
+
+      let staffEvents = measure.events.filter(
+        (ev) => ev.staffIndex === activeStaff
+      );
+
+      const used = staffEvents.reduce(
+        (max, ev) => Math.max(max, ev.startTick + ev.durationTicks),
+        0
+      );
+
+      if (used + dur > measureTicks) {
+        const template = measures[measures.length - 1];
+        const fresh = structuredClone(template);
+        fresh.number = template.number + 1;
+        fresh.events = [];
+        measures.push(fresh);
+
+        targetIdx = measures.length - 1;
+        measure = fresh;
+        staffEvents = [];
+
+        setRangeStartBar(targetIdx);
+        setStatusMsg(`Auto-advanced to Measure ${targetIdx + 1}.`);
+      }
+
+      if (chordStackMode && staffEvents.length > 0) {
+        const lastEvent = staffEvents[staffEvents.length - 1];
+
+        if (!lastEvent.isRest) {
+          const exists = lastEvent.notes.some(
+            (note) => note.scientific === pitch
+          );
+
+          if (!exists) {
+            lastEvent.notes.push({ scientific: pitch, midi });
+            lastEvent.notes.sort((a, b) => a.midi - b.midi);
+          }
+
+          return next;
+        }
+      }
+
+      const startTick = staffEvents.reduce(
+        (max, ev) => Math.max(max, ev.startTick + ev.durationTicks),
+        0
+      );
+
+      const newEvent: ScoreEvent = {
+        id: createEventId(),
+        startTick,
+        durationTicks: dur,
+        staffIndex: activeStaff,
+        voice: activeVoice,
+        notes: [{ scientific: pitch, midi }],
+      };
+
+      measure.events.push(newEvent);
+      return next;
+    });
+  };
+
+  const handleInsertRest = () => {
+    setStatusMsg(null);
+    setScore((prev) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      if (!measures || measures.length === 0) return prev;
+
+      let targetIdx = Math.min(Math.max(activeMeasure, 0), measures.length - 1);
+      let measure = measures[targetIdx];
+      const dur = selectedDuration;
+      const measureTicks =
+        (measure.timeSignature?.beats ?? 4) *
+        (next.ppq * 4) /
+        (measure.timeSignature?.beatType ?? 4);
+
+      if (dur > measureTicks) {
+        setStatusMsg('The selected rest duration is longer than this measure.');
+        return prev;
+      }
+
+      let staffEvents = measure.events.filter(
+        (ev: any) => ev.staffIndex === activeStaff
+      );
+      const used = staffEvents.reduce(
+        (max: number, ev: any) => Math.max(max, ev.startTick + ev.durationTicks),
+        0
+      );
+
+      if (used + dur > measureTicks) {
+        const fresh = {
+          number: measures.length + 1,
+          timeSignature: measure.timeSignature ?? { beats: 4, beatType: 4 },
+          keySignature: measure.keySignature ?? 'C',
+          events: [],
+        };
+        measures.push(fresh);
+        targetIdx = measures.length - 1;
+        measure = fresh;
+        staffEvents = [];
+        setRangeStartBar(targetIdx);
+        setStatusMsg(`Auto-advanced to Measure ${targetIdx + 1}.`);
+      }
+
+      const startTick = staffEvents.reduce(
+        (max: number, ev: any) => Math.max(max, ev.startTick + ev.durationTicks),
+        0
+      );
+
+      measure.events.push({
+        id: createEventId(),
+        startTick,
+        durationTicks: dur,
+        staffIndex: activeStaff,
+        voice: activeVoice,
+        isRest: true,
+        notes: [],
+      });
+      return next;
+    });
+  };
+
+
+  const [quizMode, setQuizMode] = useState<boolean>(false);
+  const [quizType, setQuizType] = useState<'sight-reading' | 'chord' | 'interval' | 'key-sig'>('sight-reading');
+const [quizFeedback, setQuizFeedback] = useState<string | null>(null);
+  const [quizTargetLabel, setQuizTargetLabel] = useState<string>('C4');
+  const [quizPitches, setQuizPitches] = useState<string[]>(['C4']);
+  const [quizOptions, setQuizOptions] = useState<string[]>(['C4', 'D4', 'E4', 'G4']);
+  const [savedCompositionBackup, setSavedCompositionBackup] = useState<any>(null);
+  const [lastAutosaveAt, setLastAutosaveAt] = useState<string | null>(null);
+  const [autosaveError, setAutosaveError] = useState<boolean>(false);
+
+  useEffect(() => {
+    if (quizMode) return;
+
+    const saveTimer = window.setTimeout(() => {
+      try {
+        const serialized = JSON.stringify(score);
+        localStorage.setItem('piano-engraver:v1', serialized);
+        localStorage.setItem('piano-engraver:v1:backup', serialized);
+        setLastAutosaveAt(new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+        setAutosaveError(false);
+      } catch (error) {
+        console.error('Could not autosave score:', error);
+        setAutosaveError(true);
+      }
+    }, 300);
+
+    return () => window.clearTimeout(saveTimer);
+  }, [score, quizMode]);
+
+
+  const playQuizAudio = async (pitchesToPlay: string[], isChord: boolean) => {
+    try {
+      await Tone.start();
+      const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+      if (isChord) {
+        synth.triggerAttackRelease(pitchesToPlay, '2n');
+      } else {
+        synth.triggerAttackRelease(pitchesToPlay[0] || 'C4', '4n');
+      }
+      window.setTimeout(() => synth.dispose(), 1200);
+    } catch {
+      // Ignore audio block
+    }
+  };
+
+  const applyQuizPromptToStaff = (pitchesForStaff: string[]) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const first = next.parts?.[0]?.measures?.[0];
+      if (!first) return prev;
+
+      first.events = [
+        ...(first.events ?? []).filter((event: any) => event.staffIndex !== 0),
+        {
+          id: createEventId(),
+          startTick: 0,
+          durationTicks: 3840,
+          staffIndex: 0,
+          voice: 1,
+          notes: pitchesForStaff.map((scientific) => ({
+            scientific,
+            midi: Note.midi(scientific) ?? 60,
+          })),
+        },
+      ];
+      return next;
+    });
+  };
+
+  const generateNextQuizPrompt = (mode: 'sight-reading' | 'chord' | 'interval' | 'key-sig' = quizType) => {
+    setQuizFeedback(null);
+    if (mode === 'sight-reading') {
+      const pool = [
+        { pitch: 'C4', label: 'C4' },
+        { pitch: 'D4', label: 'D4' },
+        { pitch: 'E4', label: 'E4' },
+        { pitch: 'F4', label: 'F4' },
+        { pitch: 'G4', label: 'G4' },
+        { pitch: 'A4', label: 'A4' },
+        { pitch: 'B4', label: 'B4' },
+        { pitch: 'C5', label: 'C5' },
+        { pitch: 'F3', label: 'F3' },
+        { pitch: 'G3', label: 'G3' },
+        { pitch: 'A3', label: 'A3' },
+        { pitch: 'C3', label: 'C3' },
+      ];
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      const distractors = pool
+        .filter((item) => item.label !== chosen.label)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3)
+        .map((d) => d.label);
+      const choices = [chosen.label, ...distractors].sort(() => Math.random() - 0.5);
+
+      setQuizTargetLabel(chosen.label);
+      setQuizPitches([chosen.pitch]);
+      setQuizOptions(choices);
+      applyQuizPromptToStaff([chosen.pitch]);
+      void playQuizAudio([chosen.pitch], false);
+    } else if (mode === "interval") {
+      const bank = [
+        { label: "Major 3rd (C4–E4)", pitches: ["C4", "E4"] },
+        { label: "Perfect 4th (C4–F4)", pitches: ["C4", "F4"] },
+        { label: "Perfect 5th (C4–G4)", pitches: ["C4", "G4"] },
+        { label: "Minor 6th (C4–Ab4)", pitches: ["C4", "Ab4"] },
+        { label: "Major 6th (C4–A4)", pitches: ["C4", "A4"] },
+        { label: "Octave (C4–C5)", pitches: ["C4", "C5"] },
+      ];
+      const chosen = bank[Math.floor(Math.random() * bank.length)];
+      const choices = [chosen.label, ...bank.filter(b => b.label !== chosen.label).sort(() => Math.random() - 0.5).slice(0, 3).map(d => d.label)].sort(() => Math.random() - 0.5);
+      setQuizTargetLabel(chosen.label); setQuizPitches(chosen.pitches); setQuizOptions(choices);
+      applyQuizPromptToStaff(chosen.pitches); void playQuizAudio(chosen.pitches, true);
+    } else if (mode === "key-sig") {
+      const bank = [
+        { label: "G Major (1 Sharp: F#)", pitches: ["G4", "F#4", "G4"] },
+        { label: "D Major (2 Sharps: F#, C#)", pitches: ["D4", "F#4", "C#5"] },
+        { label: "A Major (3 Sharps: F#, C#, G#)", pitches: ["A4", "C#5", "G#4"] },
+        { label: "F Major (1 Flat: Bb)", pitches: ["F4", "Bb4", "F4"] },
+        { label: "Bb Major (2 Flats: Bb, Eb)", pitches: ["Bb3", "Eb4", "Bb4"] },
+        { label: "Eb Major (3 Flats: Bb, Eb, Ab)", pitches: ["Eb4", "Ab4", "Bb4"] },
+      ];
+      const chosen = bank[Math.floor(Math.random() * bank.length)];
+      const choices = [chosen.label, ...bank.filter(b => b.label !== chosen.label).sort(() => Math.random() - 0.5).slice(0, 3).map(d => d.label)].sort(() => Math.random() - 0.5);
+      setQuizTargetLabel(chosen.label); setQuizPitches(chosen.pitches); setQuizOptions(choices);
+      applyQuizPromptToStaff(chosen.pitches); void playQuizAudio(chosen.pitches, true);
+    } else {
+      const chordBank = [
+        { label: 'C Major', pitches: ['C4', 'E4', 'G4'] },
+        { label: 'D Minor', pitches: ['D4', 'F4', 'A4'] },
+        { label: 'E Minor', pitches: ['E4', 'G4', 'B4'] },
+        { label: 'F Major', pitches: ['F4', 'A4', 'C5'] },
+        { label: 'G Major', pitches: ['G4', 'B4', 'D5'] },
+        { label: 'A Minor', pitches: ['A3', 'C4', 'E4'] },
+      ];
+      const chosen = chordBank[Math.floor(Math.random() * chordBank.length)];
+      const distractors = chordBank
+        .filter((item) => item.label !== chosen.label)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3)
+        .map((d) => d.label);
+      const choices = [chosen.label, ...distractors].sort(() => Math.random() - 0.5);
+
+      setQuizTargetLabel(chosen.label);
+      setQuizPitches(chosen.pitches);
+      setQuizOptions(choices);
+      applyQuizPromptToStaff(chosen.pitches);
+      void playQuizAudio(chosen.pitches, true);
+    }
+  };
+
+  const handleToggleQuizMode = () => {
+    if (!quizMode) {
+      quizModeRef.current = true;
+      setSavedCompositionBackup(structuredClone(score));
+      setQuizMode(true);
+      setQuizScore(0);
+      (setQuizStreak(0), setQuizAttempts((a: number) => a + 1));
+      setActiveMeasure(0);
+      generateNextQuizPrompt(quizType);
+    } else {
+      setQuizMode(false);
+      setQuizFeedback(null);
+      if (savedCompositionBackup) {
+        setScore(savedCompositionBackup);
+        setSavedCompositionBackup(null);
+      }
+      quizModeRef.current = false;
+    }
+  };
+
+  const handleAnswerQuiz = (choice: string) => {
+    if (choice === quizTargetLabel) {
+      setQuizScore((s) => s + 1);
+      setQuizStreak((st) => st + 1);
+      setQuizFeedback(`Correct! That is ${quizTargetLabel}.`);
+      window.setTimeout(() => {
+        generateNextQuizPrompt(quizType);
+      }, 650);
+    } else {
+      (setQuizStreak(0), setQuizAttempts((a: number) => a + 1));
+      setQuizFeedback(`Not quite (${choice}). Target: ${quizTargetLabel}.`);
+    }
+  };
+
+  
+  const [isPlayingScore, setIsPlayingScore] = useState<boolean>(false);
+const playbackTimersRef = useRef<number[]>([]);
+
+  const stopScorePlayback = () => {
+    if (loopTimeoutRef.current !== null) {
+      window.clearTimeout(loopTimeoutRef.current);
+      loopTimeoutRef.current = null;
+    }
+    playbackTimersRef.current.forEach((id) => window.clearTimeout(id));
+    playbackTimersRef.current = [];
+    setIsPlayingScore(false);
+  };
+
+    
+  const [selectedDynamic, setSelectedDynamic] = useState<string>('mf');
+  const [measureMarkings, setMeasureMarkings] = useState<Record<number, { dynamic?: string; pedal?: boolean }>>({});
+  const jsonInputRef = useRef<HTMLInputElement | null>(null);
+
+  const toggleMeasurePedal = () => {
+    setMeasureMarkings((prev) => ({
+      ...prev,
+      [rangeStartBar]: {
+        ...prev[rangeStartBar],
+        pedal: !prev[rangeStartBar]?.pedal,
+      },
+    }));
+  };
+
+  const applyMeasureDynamic = (dyn: string) => {
+    setSelectedDynamic(dyn);
+    setMeasureMarkings((prev) => ({
+      ...prev,
+      [rangeStartBar]: {
+        ...prev[rangeStartBar],
+        dynamic: dyn,
+      },
+    }));
+  };
+
+  const handleExportJson = () => {
+    const bundle = {
+      version: 1,
+      exportedAt: new Date().toISOString(),
+      scoreTitle,
+      scoreComposer,
+      keySignature,
+      timeSignature,
+      tempoBpm,
+      measureMarkings,
+      score,
+    };
+    const blob = new Blob([JSON.stringify(bundle, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'piano-engraver-score.json';
+    a.click();
+    URL.revokeObjectURL(url);
+    setStatusMsg('Saved score backup (piano-engraver-score.json).');
+  };
+
+  const handleImportJson = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const reader = new FileReader();
+
+    reader.onload = () => {
+      try {
+        const parsed = JSON.parse(String(reader.result || '{}'));
+        const nextScore = parsed?.score ?? parsed;
+
+        const validParts =
+          Array.isArray(nextScore?.parts) &&
+          nextScore.parts.length > 0 &&
+          nextScore.parts.every((part: any) =>
+            Array.isArray(part?.measures) &&
+            part.measures.every((measure: any) =>
+              Array.isArray(measure?.events)
+            )
+          );
+
+        const hasMeasures =
+          validParts &&
+          nextScore.parts.some((part: any) => part.measures.length > 0);
+
+        if (!hasMeasures) {
+          setStatusMsg('Invalid score JSON: no valid score parts or measures.');
+          return;
+        }
+
+        const importedScore = structuredClone(nextScore) as ScoreDocument;
+
+        const importedTitle =
+          typeof parsed.scoreTitle === 'string'
+            ? parsed.scoreTitle
+            : importedScore.title;
+
+        const importedComposer =
+          typeof parsed.scoreComposer === 'string'
+            ? parsed.scoreComposer
+            : importedScore.composer;
+
+        const importedTempo =
+          Number.isFinite(parsed.tempoBpm) && parsed.tempoBpm > 0
+            ? parsed.tempoBpm
+            : importedScore.tempoBpm;
+
+        if (typeof importedTitle === 'string') {
+          importedScore.title = importedTitle;
+          setScoreTitle(importedTitle);
+        }
+
+        if (typeof importedComposer === 'string') {
+          importedScore.composer = importedComposer;
+          setScoreComposer(importedComposer);
+        }
+
+        if (Number.isFinite(importedTempo) && importedTempo > 0) {
+          importedScore.tempoBpm = importedTempo;
+          setTempoBpm(importedTempo);
+        }
+
+        setScore(importedScore);
+
+        if (parsed.measureMarkings &&
+            typeof parsed.measureMarkings === 'object') {
+          setMeasureMarkings(parsed.measureMarkings);
+        }
+
+        setActiveMeasure(0);
+        setStatusMsg(`Loaded "${file.name}".`);
+      } catch {
+        setStatusMsg('Failed to parse JSON score file.');
+      }
+    };
+
+    reader.onerror = () => {
+      setStatusMsg('Could not read the selected score file.');
+    };
+
+    reader.readAsText(file);
+    e.target.value = '';
+  };
+
+  useEffect(() => {
+    const onKeyDown = (ev: KeyboardEvent) => {
+      const target = ev.target as HTMLElement | null;
+      if (target && ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)) return;
+
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'z') {
+        ev.preventDefault();
+        if (ev.shiftKey) handleRedo();
+        else handleUndo();
+        return;
+      }
+
+      if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === 'y') {
+        ev.preventDefault();
+        handleRedo();
+        return;
+      }
+
+      if (ev.code === 'Space') {
+        ev.preventDefault();
+        void handlePlayScore();
+        return;
+      }
+
+      const keyUpper = ev.key.toUpperCase();
+      if (!ev.ctrlKey && !ev.metaKey && !ev.altKey && ['A', 'B', 'C', 'D', 'E', 'F', 'G'].includes(keyUpper)) {
+        ev.preventDefault();
+        const oct = 4 + keyboardOctaveOffset;
+        void handlePianoKeyPress(`${keyUpper}${oct}`);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, []);
+    
+  const handleInsertMeasureAfter = () => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      if (!Array.isArray(measures) || measures.length === 0) return prev;
+
+      const selected = Math.max(0, Math.min(rangeStartBar, measures.length - 1));
+      const fresh = structuredClone(measures[selected]);
+      fresh.events = [];
+
+      const at = selected + 1;
+      measures.splice(at, 0, fresh);
+      measures.forEach((measure: any, index: number) => {
+        measure.number = index + 1;
+      });
+
+      setActiveMeasure(at);
+      setStatusMsg(`Inserted Measure ${at + 1}.`);
+      return next;
+    });
+  };
+
+  const handleDeleteMeasure = () => {
+    const measures = scoreRef.current.parts?.[0]?.measures ?? [];
+    if (!measures.length) return;
+
+    const wasSoleMeasure = measures.length === 1;
+    const idx = Math.max(0, Math.min(rangeStartBar, measures.length - 1));
+
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const currentMeasures = next.parts?.[0]?.measures;
+      if (!Array.isArray(currentMeasures) || !currentMeasures.length) return prev;
+
+      if (currentMeasures.length === 1) {
+        currentMeasures[0].events = [];
+        return next;
+      }
+
+      currentMeasures.splice(idx, 1);
+      currentMeasures.forEach((measure: any, index: number) => {
+        measure.number = index + 1;
+      });
+      return next;
+    });
+
+    const nextIdx = wasSoleMeasure ? 0 : Math.min(idx, measures.length - 2);
+    setActiveMeasure(nextIdx);
+    setRangeStartBar(nextIdx);
+    setStatusMsg(wasSoleMeasure ? "Cleared sole measure." : `Removed bar; now on Measure ${nextIdx + 1}.`);
+  };
+
+  const handleClearCurrentBar = () => {
+    const measures = scoreRef.current.parts?.[0]?.measures ?? [];
+    if (!measures[rangeStartBar]) return;
+
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      if (!measure) return prev;
+      measure.events = [];
+      return next;
+    });
+
+    setStatusMsg(`Cleared Measure ${rangeStartBar + 1}.`);
+  };
+
+  
+  const [scoreTitle, setScoreTitle] = useState<string>("Untitled Piano Piece");
+  const [scoreComposer, setScoreComposer] = useState<string>("Composer");
+
+  const [scoreDocuments, setScoreDocuments] = useState<ScoreLibraryDocument[]>(() => {
+    try {
+      const raw = localStorage.getItem('piano-engraver:documents:v1');
+      const parsed = raw ? JSON.parse(raw) : null;
+      if (Array.isArray(parsed) && parsed.length > 0 &&
+          parsed.every((item: any) =>
+            typeof item.id === 'string' &&
+            item.score?.parts?.[0]?.measures &&
+            Array.isArray(item.score.parts[0].measures)
+          )) {
+        return parsed;
+      }
+    } catch {
+      // Start with the current score if the library cannot be read.
+    }
+
+    return [{
+      id: createDocumentId(),
+      title: scoreTitle,
+      composer: scoreComposer,
+      tempoBpm,
+      measureMarkings: structuredClone(measureMarkings),
+      score: structuredClone(score),
+      updatedAt: new Date().toISOString(),
+    }];
+  });
+
+  const [activeDocumentId, setActiveDocumentId] = useState(() => {
+    try {
+      const savedId = localStorage.getItem('piano-engraver:active-document:v1');
+      return scoreDocuments.some((item) => item.id === savedId)
+        ? savedId!
+        : scoreDocuments[0]?.id ?? '';
+    } catch {
+      return scoreDocuments[0]?.id ?? '';
+    }
+  });
+
+  const [showScoreManager, setShowScoreManager] = useState(false);
+  const documentHydratedRef = useRef(false);
+
+  const activeDocument =
+    scoreDocuments.find((item) => item.id === activeDocumentId) ?? null;
+
+  useEffect(() => {
+    if (!documentHydratedRef.current) {
+      documentHydratedRef.current = true;
+      if (activeDocument) {
+        scoreRef.current = activeDocument.score;
+        setScoreState(activeDocument.score);
+        setScoreTitle(activeDocument.title);
+        setScoreComposer(activeDocument.composer);
+        setTempoBpm(activeDocument.tempoBpm);
+        setMeasureMarkings(activeDocument.measureMarkings ?? {});
+        pastRef.current = [];
+        futureRef.current = [];
+        setCanUndo(false);
+        setCanRedo(false);
+      }
+
+      // Persist the initial library, including a newly seeded first document.
+      try {
+        localStorage.setItem(
+          'piano-engraver:documents:v1',
+          JSON.stringify(scoreDocuments)
+        );
+        localStorage.setItem(
+          'piano-engraver:active-document:v1',
+          activeDocumentId
+        );
+      } catch (error) {
+        console.error('Could not initialise document library:', error);
+        setStatusMsg('Could not initialise document library storage.');
+      }
+      return;
+    }
+
+    const saveTimer = window.setTimeout(() => {
+      const updatedAt = new Date().toISOString();
+
+      setScoreDocuments((previous) => {
+        const exists = previous.some((item) => item.id === activeDocumentId);
+        const currentDocument: ScoreLibraryDocument = {
+          id: activeDocumentId,
+          title: scoreTitle,
+          composer: scoreComposer,
+          tempoBpm,
+          measureMarkings: structuredClone(measureMarkings),
+          score: structuredClone(score),
+          updatedAt,
+        };
+
+        const next = exists
+          ? previous.map((item) =>
+              item.id === activeDocumentId ? currentDocument : item
+            )
+          : [...previous, currentDocument];
+
+        try {
+          localStorage.setItem('piano-engraver:documents:v1', JSON.stringify(next));
+          localStorage.setItem('piano-engraver:active-document:v1', activeDocumentId);
+        } catch (error) {
+          console.error('Could not save document library:', error);
+          setStatusMsg('Document autosave failed. Browser storage may be full.');
+        }
+
+        return next;
+      });
+    }, 400);
+
+    return () => window.clearTimeout(saveTimer);
+  }, [
+    score, scoreTitle, scoreComposer, tempoBpm,
+    measureMarkings, activeDocumentId
+  ]);
+
+  const saveCurrentDocument = () => {
+    if (!activeDocumentId) return;
+
+    const updated: ScoreLibraryDocument = {
+      id: activeDocumentId,
+      title: scoreTitle,
+      composer: scoreComposer,
+      tempoBpm,
+      measureMarkings: structuredClone(measureMarkings),
+      score: structuredClone(score),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const exists = scoreDocuments.some(
+      (item) => item.id === activeDocumentId
+    );
+    const nextDocuments = exists
+      ? scoreDocuments.map((item) =>
+          item.id === activeDocumentId ? updated : item
+        )
+      : [...scoreDocuments, updated];
+
+    try {
+      localStorage.setItem(
+        'piano-engraver:documents:v1',
+        JSON.stringify(nextDocuments)
+      );
+      localStorage.setItem(
+        'piano-engraver:active-document:v1',
+        activeDocumentId
+      );
+      setScoreDocuments(nextDocuments);
+      setStatusMsg(`Saved "${scoreTitle}".`);
+    } catch (error) {
+      console.error('Could not save document:', error);
+      setStatusMsg('Save failed. Browser storage may be full.');
+    }
+  };
+
+  const openScoreDocument = (id: string) => {
+    const target = scoreDocuments.find((item) => item.id === id);
+    if (!target) return;
+
+    const current: ScoreLibraryDocument = {
+      id: activeDocumentId,
+      title: scoreTitle,
+      composer: scoreComposer,
+      tempoBpm,
+      measureMarkings: structuredClone(measureMarkings),
+      score: structuredClone(score),
+      updatedAt: new Date().toISOString(),
+    };
+
+    setScoreDocuments((previous) =>
+      previous.map((item) => item.id === activeDocumentId ? current : item)
+    );
+
+    scoreRef.current = target.score;
+    setScoreState(target.score);
+    setScoreTitle(target.title);
+    setScoreComposer(target.composer);
+    setTempoBpm(target.tempoBpm);
+    setMeasureMarkings(target.measureMarkings ?? {});
+    setActiveDocumentId(target.id);
+    setActiveMeasure(0);
+    pastRef.current = [];
+    futureRef.current = [];
+
+    try {
+      localStorage.setItem('piano-engraver:active-document:v1', target.id);
+    } catch {
+      // The active document will still open for this session.
+    }
+
+    setStatusMsg(`Opened "${target.title}".`);
+  };
+
+  const createNewScoreDocument = () => {
+    const current: ScoreLibraryDocument = {
+      id: activeDocumentId,
+      title: scoreTitle,
+      composer: scoreComposer,
+      tempoBpm,
+      measureMarkings: structuredClone(measureMarkings),
+      score: structuredClone(score),
+      updatedAt: new Date().toISOString(),
+    };
+
+    const nextScore = structuredClone(INITIAL_SCORE);
+    nextScore.id = createDocumentId();
+    nextScore.title = 'Untitled Composition';
+    nextScore.composer = 'Composer';
+    nextScore.tempoBpm = 100;
+    nextScore.parts.forEach((part) => {
+      part.measures.forEach((measure) => { measure.events = []; });
+    });
+
+    const newDocument: ScoreLibraryDocument = {
+      id: createDocumentId(),
+      title: 'Untitled Composition',
+      composer: 'Composer',
+      tempoBpm: 100,
+      measureMarkings: {},
+      score: nextScore,
+      updatedAt: new Date().toISOString(),
+    };
+
+    setScoreDocuments((previous) => [
+      ...previous.map((item) => item.id === activeDocumentId ? current : item),
+      newDocument,
+    ]);
+
+    scoreRef.current = nextScore;
+    setScoreState(nextScore);
+    setScoreTitle(newDocument.title);
+    setScoreComposer(newDocument.composer);
+    setTempoBpm(100);
+    setMeasureMarkings({});
+    setActiveDocumentId(newDocument.id);
+    setActiveMeasure(0);
+    pastRef.current = [];
+    futureRef.current = [];
+    setStatusMsg('Created a new composition.');
+  };
+
+  const renameCurrentDocument = () => {
+    const proposed = window.prompt('Enter the composition title:', scoreTitle);
+    if (proposed === null) return;
+    const nextTitle = proposed.trim();
+    if (!nextTitle) {
+      setStatusMsg('A composition title cannot be empty.');
+      return;
+    }
+
+    setScoreTitle(nextTitle);
+    setScore((previous) => ({ ...previous, title: nextTitle }));
+    setScoreDocuments((previous) =>
+      previous.map((item) =>
+        item.id === activeDocumentId ? { ...item, title: nextTitle } : item
+      )
+    );
+    setStatusMsg(`Renamed composition to "${nextTitle}".`);
+  };
+
+  const deleteCurrentDocument = () => {
+    if (scoreDocuments.length <= 1) {
+      setStatusMsg('Keep at least one composition in the library.');
+      return;
+    }
+    if (!window.confirm(`Delete "${scoreTitle}"? This cannot be undone.`)) return;
+
+    const remaining = scoreDocuments.filter(
+      (item) => item.id !== activeDocumentId
+    );
+    const next = remaining[0];
+
+    setScoreDocuments(remaining);
+    scoreRef.current = next.score;
+    setScoreState(next.score);
+    setScoreTitle(next.title);
+    setScoreComposer(next.composer);
+    setTempoBpm(next.tempoBpm);
+    setMeasureMarkings(next.measureMarkings ?? {});
+    setActiveDocumentId(next.id);
+    setActiveMeasure(0);
+    pastRef.current = [];
+    futureRef.current = [];
+    setStatusMsg(`Deleted composition. Opened "${next.title}".`);
+  };
+
+
+  const toggleLastEventModifier = (kind: "articulation" | "tie", value?: "none" | "staccato" | "accent" | "tenuto") => {
+    if (kind === "articulation" && value) setActiveArticulation(value);
+    if (kind === "tie") setTieNextNote((t) => !t);
+
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      const events = measure?.events?.filter((ev: any) => ev.staffIndex === activeStaff);
+      if (events?.length) {
+        const last = events[events.length - 1];
+        if (kind === "articulation" && value) {
+          last.articulation = value === "none" ? undefined : value;
+        }
+        if (kind === "tie") last.tieStart = !last.tieStart;
+      }
+      return next;
+    });
+  };
+
+  const handlePrevBar = () => {
+    setActiveMeasure((m: number) => Math.max(0, m - 1));
+  };
+  const handleNextBar = () => {
+    const maxIdx = Math.max(0, (score.parts?.[0]?.measures?.length ?? 1) - 1);
+    setActiveMeasure((m: number) => {
+      const next = Math.min(maxIdx, m + 1);
+      setRangeStartBar(next);
+      return next;
+    });
+  };
+
+  const [loopScore, setLoopScore] = useState<boolean>(false);
+  const [metronomeOn, setMetronomeOn] = useState<boolean>(false);
+  const loopTimeoutRef = useRef<number | null>(null);
+
+  
+  const NOTE_ORDER = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+
+  const midiToScientific = (midi: number): string => {
+    const names = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"];
+    const pitchClass = ((midi % 12) + 12) % 12;
+    return `${names[pitchClass]}${Math.floor(midi / 12) - 1}`;
+  };
+
+  const transposePitchNote = (note: any, semitones: number) => {
+    const currentMidi = typeof note.midi === "number"
+      ? note.midi
+      : Note.midi(String(note.scientific ?? ""));
+    if (currentMidi === null || currentMidi === undefined) return note;
+    const midi = currentMidi + semitones;
+    return { ...note, scientific: midiToScientific(midi), midi };
+  };
+
+  const handleTransposeSemitones = (delta: number) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      (next.parts?.[0]?.measures ?? []).forEach((measure: any) => {
+        (measure.events ?? []).forEach((event: any) => {
+          if (!event.isRest && Array.isArray(event.notes)) {
+            event.notes = event.notes.map((note: any) => transposePitchNote(note, delta));
+          }
+        });
+      });
+      return next;
+    });
+    setStatusMsg(`Transposed score by ${delta > 0 ? `+${delta}` : delta} semitone(s).`);
+  };
+
+  const handleLoadScaleTemplate = () => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      const base = measures?.[0];
+      if (!base) return prev;
+
+      const makeEvent = (scientific: string, staffIndex: 0 | 1, startTick: number, durationTicks: number) => {
+        const midi = Note.midi(scientific) ?? 60;
+        return {
+          id: createEventId(),
+          startTick,
+          durationTicks,
+          staffIndex,
+          voice: 1,
+          notes: [{ scientific, midi }],
+        };
+      };
+
+      const bar1 = structuredClone(base);
+      const bar2 = structuredClone(base);
+      bar1.number = 1;
+      bar2.number = 2;
+
+      bar1.events = [
+        ...["C4", "D4", "E4", "F4"].map((p, i) => makeEvent(p, 0, i * 960, 960)),
+        makeEvent("C3", 1, 0, 3840),
+      ];
+      bar2.events = [
+        ...["G4", "A4", "B4", "C5"].map((p, i) => makeEvent(p, 0, i * 960, 960)),
+        makeEvent("G2", 1, 0, 3840),
+      ];
+
+      next.parts[0].measures = [bar1, bar2];
+      setActiveMeasure(0);
+      setRangeStartBar(0);
+      return next;
+    });
+    setStatusMsg("Loaded C Major 2-bar grand staff template.");
+  };
+
+  const barClipboardRef = useRef<any>(null);
+
+  const handleCopyBar = () => {
+    const cur = score.parts?.[0]?.measures?.[rangeStartBar];
+    if (!cur) return;
+    barClipboardRef.current = structuredClone(cur);
+    setStatusMsg(`Copied Measure ${rangeStartBar + 1}.`);
+  };
+
+  const handlePasteBar = () => {
+    const clip = barClipboardRef.current;
+    if (!clip) {
+      setStatusMsg("Clipboard empty — copy a bar first.");
+      return;
+    }
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      if (!measure) return prev;
+      measure.events = (clip.events ?? []).map((event: any) => ({
+        ...structuredClone(event),
+        id: createEventId(),
+      }));
+      return next;
+    });
+    setStatusMsg(`Pasted into Measure ${rangeStartBar + 1}.`);
+  };
+
+  const handleShiftLastNoteOctave = (octDelta: number) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const events = next.parts?.[0]?.measures?.[rangeStartBar]?.events
+        ?.filter((event: any) => event.staffIndex === activeStaff) ?? [];
+
+      for (let i = events.length - 1; i >= 0; i--) {
+        const event = events[i];
+        if (!event.isRest && Array.isArray(event.notes) && event.notes.length > 0) {
+          event.notes = event.notes.map((note: any) => {
+            const currentMidi = typeof note.midi === "number"
+              ? note.midi
+              : Note.midi(String(note.scientific ?? ""));
+            if (currentMidi === null || currentMidi === undefined) return note;
+            const midi = Math.max(21, Math.min(108, currentMidi + octDelta * 12));
+            return { ...note, scientific: midiToScientific(midi), midi };
+          });
+          break;
+        }
+      }
+      return next;
+    });
+    setStatusMsg(`Shifted last note ${octDelta > 0 ? "+1" : "-1"} octave.`);
+  };
+
+  const [activeSlot, setActiveSlot] = useState<number>(1);
+
+  const handleSaveSlot = (slot: number) => {
+    setActiveSlot(slot);
+    try {
+      localStorage.setItem(`piano_engraver_slot_${slot}`, JSON.stringify({
+        scoreTitle, scoreComposer, tempoBpm, measureMarkings, score
+      }));
+      setStatusMsg(`Saved to Slot ${slot}.`);
+    } catch {
+      setStatusMsg("Slot save failed (storage full).");
+    }
+  };
+
+  const handleLoadSlot = (slot: number) => {
+    setActiveSlot(slot);
+    try {
+      const raw = localStorage.getItem(`piano_engraver_slot_${slot}`);
+      if (!raw) { setStatusMsg(`Slot ${slot} is empty.`); return; }
+      const data = JSON.parse(raw);
+      if (data.score?.parts?.[0]?.measures) setScore(data.score);
+      if (typeof data.scoreTitle === "string") setScoreTitle(data.scoreTitle);
+      if (typeof data.scoreComposer === "string") setScoreComposer(data.scoreComposer);
+      if (typeof data.tempoBpm === "number") setTempoBpm(data.tempoBpm);
+      if (data.measureMarkings) setMeasureMarkings(data.measureMarkings);
+      setActiveMeasure(0);
+      setStatusMsg(`Loaded Slot ${slot}.`);
+    } catch {
+      setStatusMsg(`Could not load Slot ${slot}.`);
+    }
+  };
+
+  const handleLoadAlbertiTemplate = () => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      const base = measures?.[0];
+      if (!base) return prev;
+
+      const makeEvent = (scientific: string, staffIndex: 0 | 1, startTick: number, durationTicks: number) => {
+        const midi = Note.midi(scientific) ?? 60;
+        return {
+          id: createEventId(),
+          startTick,
+          durationTicks,
+          staffIndex,
+          voice: 1,
+          notes: [{ scientific, midi }],
+        };
+      };
+
+      const bar = structuredClone(base);
+      bar.number = 1;
+      bar.events = [
+        makeEvent("E4", 0, 0, 3840),
+        ...["C3", "G3", "E3", "G3", "C3", "G3", "E3", "G3"]
+          .map((p, i) => makeEvent(p, 1, i * 480, 480)),
+      ];
+
+      next.parts[0].measures = [bar];
+      setActiveMeasure(0);
+      setRangeStartBar(0);
+      return next;
+    });
+    setStatusMsg("Loaded Alberti Bass grand staff template.");
+  };
+
+  const handleLoadCadenceTemplate = () => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const base = next.parts?.[0]?.measures?.[0];
+      if (!base) return prev;
+
+      const makeEvent = (pitches: string[], staffIndex: 0 | 1) => ({
+        id: createEventId(),
+        startTick: 0,
+        durationTicks: 3840,
+        staffIndex,
+        voice: 1,
+        notes: pitches.map((scientific) => ({
+          scientific,
+          midi: Note.midi(scientific) ?? 60,
+        })),
+      });
+
+      const makeBar = (rh: string[], lh: string, number: number) => {
+        const bar = structuredClone(base);
+        bar.number = number;
+        bar.events = [
+          makeEvent(rh, 0),
+          makeEvent([lh], 1),
+        ];
+        return bar;
+      };
+
+      next.parts[0].measures = [
+        makeBar(["C4", "E4", "G4"], "C3", 1),
+        makeBar(["C4", "F4", "A4"], "F2", 2),
+        makeBar(["B3", "D4", "G4"], "G2", 3),
+        makeBar(["C4", "E4", "G4"], "C3", 4),
+      ];
+      setActiveMeasure(0);
+      setRangeStartBar(0);
+      return next;
+    });
+    setStatusMsg("Loaded I–IV–V–I Cadence template.");
+  };
+
+  const handleSetLastEventDuration = (ticks: number) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const events = next.parts?.[0]?.measures?.[rangeStartBar]?.events
+        ?.filter((event: any) => event.staffIndex === activeStaff) ?? [];
+      if (events.length) {
+        events[events.length - 1].durationTicks = ticks;
+        setStatusMsg(`Set last event to ${ticks === 3840 ? "Whole" : ticks === 1920 ? "Half" : ticks === 960 ? "Quarter" : "Custom"}.`);
+      }
+      return next;
+    });
+  };
+
+  const [compactToolbar, setCompactToolbar] = useState<boolean>(false);
+  const [activeRibbonTab, setActiveRibbonTab] = useState<'Home' | 'Note Input' | 'Notations' | 'Measures' | 'Chords' | 'View' | 'Advanced'>('Home');
+  const [rootNote, setRootNote] = useState<string>("C");
+
+  const handleDuplicateBar = () => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      const current = measures?.[rangeStartBar];
+      if (!current || !Array.isArray(measures)) return prev;
+
+      const copy = structuredClone(current);
+      copy.events = (copy.events ?? []).map((event: any) => ({
+        ...event,
+        id: createEventId(),
+      }));
+
+      const at = Math.min(measures.length, rangeStartBar + 1);
+      measures.splice(at, 0, copy);
+      measures.forEach((measure: any, index: number) => {
+        measure.number = index + 1;
+      });
+
+      setActiveMeasure(at);
+      setRangeStartBar(at);
+      setStatusMsg(`Duplicated Measure ${rangeStartBar + 1} into Measure ${at + 1}.`);
+      return next;
+    });
+  };
+
+  const handleInsertScaleOrArp = (kind: "scale" | "arp") => {
+    const semiMap: Record<string, number> = {
+      C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5,
+      "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11,
+    };
+    const baseMidi = 60 + (semiMap[rootNote] ?? 0);
+    const steps = kind === "scale"
+      ? [0, 2, 4, 5, 7, 9, 11, 12]
+      : [0, 4, 7, 12, 7, 4, 0, 12];
+
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      if (!measure) return prev;
+
+      const events = steps.map((step, index) => {
+        const midi = baseMidi + step;
+        return {
+          id: createEventId(),
+          startTick: index * 480,
+          durationTicks: 480,
+          staffIndex: activeStaff,
+          voice: 1,
+          notes: [{ scientific: midiToScientific(midi), midi }],
+        };
+      });
+
+      measure.events = [
+        ...(measure.events ?? []).filter((event: any) => event.staffIndex !== activeStaff),
+        ...events,
+      ];
+      return next;
+    });
+    setStatusMsg(`Inserted ${rootNote} ${kind === "scale" ? "Major Scale" : "Triad Arpeggio"} in Measure ${rangeStartBar + 1}.`);
+  };
+
+  const handleSwapBarStaves = () => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      if (measure) {
+        measure.events = (measure.events ?? []).map((event: any) => ({
+          ...event,
+          staffIndex: event.staffIndex === 0 ? 1 : 0,
+        }));
+        setStatusMsg(`Swapped Treble and Bass events in Measure ${rangeStartBar + 1}.`);
+      }
+      return next;
+    });
+  };
+
+  const handleClearEntireScore = () => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      if (Array.isArray(measures) && measures.length) {
+        measures[0].events = [];
+        measures.splice(1);
+        measures[0].number = 1;
+      }
+      return next;
+    });
+
+    setActiveMeasure(0);
+    setRangeStartBar(0);
+    setMeasureMarkings({});
+    setStatusMsg("Reset score to a single empty grand staff measure.");
+  };
+
+  const handleScaleTempo = (factor: number) => {
+    setTempoBpm((bpm: number) => {
+      const nextBpm = Math.max(40, Math.min(200, Math.round(bpm * factor)));
+      setStatusMsg(`Tempo set to ${nextBpm} BPM.`);
+      return nextBpm;
+    });
+  };
+
+  
+  const [autoAdvanceBar, setAutoAdvanceBar] = useState<boolean>(false);
+  const KEY_SIGS = ["C", "G", "D", "A", "F", "Bb", "Eb"];
+  const TIME_SIGS = ["4/4", "3/4", "2/4", "6/8"];
+
+  const handleCycleKeySig = () => {
+    const curIdx = KEY_SIGS.indexOf(String(keySignature ?? "C"));
+    const nextKey = KEY_SIGS[(curIdx + 1 + KEY_SIGS.length) % KEY_SIGS.length];
+    if (typeof setKeySignature === "function") setKeySignature(nextKey);
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      (next.parts?.[0]?.measures ?? []).forEach((measure: any) => {
+        measure.keySignature = nextKey;
+      });
+      return next;
+    });
+    setStatusMsg(`Key signature set to ${nextKey} Major.`);
+  };
+
+  const handleCycleTimeSig = () => {
+    const curIdx = TIME_SIGS.indexOf(String(timeSignature ?? "4/4"));
+    const nextMeter = TIME_SIGS[(curIdx + 1 + TIME_SIGS.length) % TIME_SIGS.length];
+    const [beats, beatType] = nextMeter.split("/").map(Number);
+    if (typeof setTimeSignature === "function") setTimeSignature(nextMeter);
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      (next.parts?.[0]?.measures ?? []).forEach((measure: any) => {
+        measure.timeSignature = { beats, beatType };
+      });
+      return next;
+    });
+    setStatusMsg(`Time signature set to ${nextMeter}.`);
+  };
+
+  const [printPreviewMode, setPrintPreviewMode] = useState<boolean>(false);
+
+  const handleInsertChordPreset = (kind: "maj" | "min" | "dom7") => {
+    const semiMap: Record<string, number> = {
+      C: 0, "C#": 1, Db: 1, D: 2, "D#": 3, Eb: 3, E: 4, F: 5,
+      "F#": 6, Gb: 6, G: 7, "G#": 8, Ab: 8, A: 9, "A#": 10, Bb: 10, B: 11,
+    };
+    const rootMidi = 60 + (semiMap[rootNote] ?? 0);
+    const intervals = kind === "maj" ? [0, 4, 7] : kind === "min" ? [0, 3, 7] : [0, 4, 7, 10];
+
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      if (!measure) return prev;
+
+      const staffEvents = (measure.events ?? []).filter(
+        (event: any) => event.staffIndex === activeStaff
+      );
+      const startTick = staffEvents.reduce(
+        (end: number, event: any) => Math.max(end, event.startTick + event.durationTicks),
+        0
+      );
+      measure.events.push({
+        id: createEventId(),
+        startTick,
+        durationTicks: 1920,
+        staffIndex: activeStaff,
+        voice: 1,
+        notes: intervals.map((interval) => {
+          const midi = rootMidi + interval;
+          return { scientific: midiToScientific(midi), midi };
+        }),
+      });
+      return next;
+    });
+    setStatusMsg(`Added ${rootNote} ${kind === "maj" ? "Major" : kind === "min" ? "Minor" : "Dom7"} chord.`);
+  };
+
+  const handlePopLastEvent = () => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      const indices = (measure?.events ?? [])
+        .map((event: any, index: number) => event.staffIndex === activeStaff ? index : -1)
+        .filter((index: number) => index >= 0);
+      if (measure && indices.length) {
+        measure.events.splice(indices[indices.length - 1], 1);
+        setStatusMsg(`Removed last event in Measure ${rangeStartBar + 1}.`);
+      } else {
+        setStatusMsg("No events to remove in this bar/staff.");
+      }
+      return next;
+    });
+  };
+
+  const handleMoveBar = (dir: -1 | 1) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measures = next.parts?.[0]?.measures;
+      if (!Array.isArray(measures) || measures.length < 2) return prev;
+      const targetIdx = rangeStartBar + dir;
+      if (targetIdx < 0 || targetIdx >= measures.length) return prev;
+      const [moved] = measures.splice(rangeStartBar, 1);
+      measures.splice(targetIdx, 0, moved);
+      measures.forEach((measure: any, index: number) => { measure.number = index + 1; });
+      setActiveMeasure(targetIdx);
+      setRangeStartBar(targetIdx);
+      setStatusMsg(`Moved bar to Measure ${targetIdx + 1}.`);
+      return next;
+    });
+  };
+
+  const handleCycleBarDynamic = () => {
+    const order = ["pp", "p", "mp", "mf", "f", "ff"];
+    setMeasureMarkings((prev: any) => {
+      const next = { ...(prev ?? {}) };
+      const cur = next[rangeStartBar]?.dynamic ?? "mf";
+      const nextDyn = order[(order.indexOf(cur) + 1) % order.length];
+      next[rangeStartBar] = { ...(next[rangeStartBar] ?? {}), dynamic: nextDyn };
+      setStatusMsg(`Measure ${rangeStartBar + 1} dynamic: ${nextDyn}.`);
+      return next;
+    });
+  };
+
+  const handleResetQuizStats = () => {
+    setQuizScore(0);
+    (setQuizStreak(0), setQuizAttempts((a: number) => a + 1));
+    setQuizAttempts(0);
+    setStatusMsg("Reset quiz score, streak, and attempt count.");
+  };
+
+  
+  const handleInvertBar = () => {
+    const pivotMidi = 60;
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      const events = measure?.events?.filter(
+        (event: any) => event.staffIndex === activeStaff
+      ) ?? [];
+
+      events.forEach((event: any) => {
+        if (!event.isRest && Array.isArray(event.notes)) {
+          event.notes = event.notes.map((note: any) => {
+            const currentMidi = typeof note.midi === "number"
+              ? note.midi
+              : Note.midi(String(note.scientific ?? ""));
+            if (currentMidi === null || currentMidi === undefined) return note;
+            const midi = 2 * pivotMidi - currentMidi;
+            return { ...note, scientific: midiToScientific(midi), midi };
+          });
+        }
+      });
+      return next;
+    });
+    setStatusMsg(`Mirrored pitches around C4 in Measure ${rangeStartBar + 1}.`);
+  };
+
+  const handleScaleLastDuration = (factor: 0.5 | 2) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const events = next.parts?.[0]?.measures?.[rangeStartBar]?.events
+        ?.filter((event: any) => event.staffIndex === activeStaff) ?? [];
+      if (events.length) {
+        const last = events[events.length - 1];
+        last.durationTicks = Math.max(
+          240,
+          Math.min(3840, Math.round((Number(last.durationTicks) || 960) * factor))
+        );
+        setStatusMsg(`Adjusted last event duration to ${last.durationTicks} ticks.`);
+      }
+      return next;
+    });
+  };
+
+  const handleShiftLastOctave = (deltaOct: -1 | 1) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const events = next.parts?.[0]?.measures?.[rangeStartBar]?.events
+        ?.filter((event: any) => event.staffIndex === activeStaff) ?? [];
+      for (let i = events.length - 1; i >= 0; i--) {
+        const event = events[i];
+        if (!event.isRest && Array.isArray(event.notes) && event.notes.length) {
+          event.notes = event.notes.map((note: any) =>
+            transposePitchNote(note, deltaOct * 12)
+          );
+          break;
+        }
+      }
+      return next;
+    });
+    setStatusMsg(`Shifted last note by ${deltaOct > 0 ? "+1" : "-1"} octave.`);
+  };
+
+  const handleDuplicateLastEvent = () => {
+    setScore((prev) => {
+      const next = structuredClone(prev);
+      const measure = next.parts[0]?.measures?.[rangeStartBar];
+
+      if (!measure) {
+        setStatusMsg('Measure not found.');
+        return prev;
+      }
+
+      const staffEvents = measure.events
+        .filter((ev) => ev.staffIndex === activeStaff)
+        .sort((a, b) => a.startTick - b.startTick);
+
+      if (staffEvents.length === 0) {
+        setStatusMsg('No event to duplicate in this bar/staff.');
+        return prev;
+      }
+
+      const lastEvent = staffEvents[staffEvents.length - 1];
+      const nextStart = Math.max(
+        ...staffEvents.map((ev) => ev.startTick + ev.durationTicks)
+      );
+
+      const measureTicks =
+        (measure.timeSignature.beats / measure.timeSignature.beatType) *
+        4 *
+        next.ppq;
+
+      if (nextStart + lastEvent.durationTicks > measureTicks) {
+        setStatusMsg('Not enough room to duplicate this event.');
+        return prev;
+      }
+
+      measure.events.push({
+        ...structuredClone(lastEvent),
+        id: createEventId(),
+        startTick: nextStart,
+      });
+
+      setStatusMsg(`Duplicated last event in Measure ${rangeStartBar + 1}.`);
+      return next;
+    });
+  };
+
+  const handlePlayScore = async () => {
+    if (isPlayingScore) {
+      stopScorePlayback();
+      return;
+    }
+
+    try {
+      await Tone.start();
+    } catch {
+      // Ignore audio unlock error
+    }
+
+    stopScorePlayback();
+    setIsPlayingScore(true);
+
+    const synth = new Tone.PolySynth(Tone.Synth).toDestination();
+    const ppq = score.ppq || 960;
+    const beatMs = 60000 / Math.max(40, Math.min(240, tempoBpm));
+    const msPerTick = beatMs / ppq;
+
+    let measureOffsetTicks = 0;
+    let maxEndMs = 0;
+
+    const measures = score.parts?.[0]?.measures ?? [];
+
+    measures.forEach((measure) => {
+      const measureTicks =
+        (measure.timeSignature.beats / measure.timeSignature.beatType) *
+        4 *
+        ppq;
+
+      measure.events.forEach((ev) => {
+        const startMs = (measureOffsetTicks + ev.startTick) * msPerTick;
+        const durationMs = ev.durationTicks * msPerTick;
+        const endMs = startMs + durationMs;
+
+        maxEndMs = Math.max(maxEndMs, endMs);
+
+        if (ev.isRest || ev.notes.length === 0) return;
+
+        const pitches = ev.notes.map((note) => note.scientific);
+
+        if (pitches.length > 0) {
+          const timerId = window.setTimeout(() => {
+            synth.triggerAttackRelease(
+              pitches,
+              Math.max(0.08, (durationMs * 0.9) / 1000)
+            );
+          }, startMs);
+
+          playbackTimersRef.current.push(timerId);
+        }
+      });
+
+      measureOffsetTicks += measureTicks;
+    });
+
+    const totalCycleMs = Math.max(200, maxEndMs + 150);
+
+    if (metronomeOn) {
+      const clickSynth = new Tone.MembraneSynth().toDestination();
+      const beatsTotal = Math.max(1, Math.floor(totalCycleMs / beatMs));
+
+      for (let b = 0; b < beatsTotal; b++) {
+        const clickTimer = window.setTimeout(() => {
+          clickSynth.triggerAttackRelease(b % 4 === 0 ? 'C5' : 'G4', '32n');
+        }, b * beatMs);
+
+        playbackTimersRef.current.push(clickTimer);
+      }
+
+      window.setTimeout(() => clickSynth.dispose(), totalCycleMs + 200);
+    }
+
+    const endTimer = window.setTimeout(() => {
+      synth.dispose();
+      playbackTimersRef.current = [];
+
+      if (loopScore) {
+        loopTimeoutRef.current = window.setTimeout(() => {
+          void handlePlayScore();
+        }, 60);
+      } else {
+        setIsPlayingScore(false);
+      }
+    }, totalCycleMs);
+
+    playbackTimersRef.current.push(endTimer);
+  };
+
+  const currentMeasure = score.parts[0].measures[0];
+
+  const beatOneNotes = currentMeasure.events
+    .filter((e) => e.startTick === 0)
+    .flatMap((e) => e.notes)
+    .sort((a, b) => a.midi - b.midi)
+    .map((n) => n.scientific);
+
+  const detectedChords = beatOneNotes.length >= 2 ? Chord.detect(beatOneNotes) : [];
+
+  const handleAddPitch = (pitchClass: string) => {
+    const octave = activeStaff === 0 ? 4 : 3;
+    const scientific = `${pitchClass}${octave}`;
+    const midi = Note.midi(scientific) ?? 60;
+
+    audioEngine.previewNotes([scientific]);
+
+    setScore((prev) => {
+      const next = structuredClone(prev);
+      const measure = next.parts[0].measures[0];
+      const staffEvents = measure.events.filter((e) => e.staffIndex === activeStaff);
+
+      if (chordStackMode && staffEvents.length > 0) {
+        const lastEvent = staffEvents[staffEvents.length - 1];
+        const exists = lastEvent.notes.some((n) => n.scientific === scientific);
+        if (!exists) {
+          lastEvent.notes.push({ scientific, midi });
+          lastEvent.notes.sort((a, b) => a.midi - b.midi);
+        }
+      } else {
+        const usedTicks = staffEvents.reduce((sum, e) => sum + e.durationTicks, 0);
+        if (usedTicks + selectedDuration > 3840) {
+          setStatusMsg('Measure 1 is full (4/4). Tap Clear or pick a shorter note.');
+          return prev;
+        }
+        const newEvent: ScoreEvent = {
+          id: createEventId(),
+          startTick: usedTicks,
+          durationTicks: selectedDuration,
+          staffIndex: activeStaff,
+          voice: 1,
+          notes: [{ scientific, midi }],
+        };
+        measure.events.push(newEvent);
+      }
+
+      return next;
+    });
+  };
+
+  const handleAddRest = () => {
+    setStatusMsg(null);
+    setScore((prev) => {
+      const next = structuredClone(prev);
+      const measure = next.parts[0].measures[0];
+      const staffEvents = measure.events.filter(
+        (ev) => ev.staffIndex === activeStaff
+      );
+
+      const usedTicks = staffEvents.reduce(
+        (max, ev) => Math.max(max, ev.startTick + ev.durationTicks),
+        0
+      );
+
+      const measureTicks =
+        (measure.timeSignature.beats / measure.timeSignature.beatType) *
+        4 *
+        next.ppq;
+
+      if (usedTicks + selectedDuration > measureTicks) {
+        setStatusMsg('This measure is full. Tap Clear or pick a shorter duration.');
+        return prev;
+      }
+
+      const newRest: ScoreEvent = {
+        id: createEventId(),
+        startTick: usedTicks,
+        durationTicks: selectedDuration,
+        staffIndex: activeStaff,
+        voice: 1,
+        notes: [],
+        isRest: true,
+      };
+
+      measure.events.push(newRest);
+      return next;
+    });
+  };
+
+  const handleUndo = () => {
+    const previous = pastRef.current.pop();
+    if (!previous) return;
+
+    futureRef.current.push(structuredClone(scoreRef.current));
+    if (futureRef.current.length > 100) futureRef.current.shift();
+    scoreRef.current = previous;
+    setScoreState(previous);
+    syncHistoryFlags();
+    setStatusMsg('Undo');
+  };
+
+  const handleRedo = () => {
+    const next = futureRef.current.pop();
+    if (!next) return;
+
+    pastRef.current.push(structuredClone(scoreRef.current));
+    if (pastRef.current.length > 100) pastRef.current.shift();
+    scoreRef.current = next;
+    setScoreState(next);
+    syncHistoryFlags();
+    setStatusMsg('Redo');
+  };
+
+  const handleClear = () => {
+    setScore((prev) => {
+      const next = structuredClone(prev);
+      next.parts[0].measures[0].events = [];
+      return next;
+    });
+  };
+const handleMotifSearch = () => {
+  const motif = motifInput
+    .split(',')
+    .map((value) => Number(value.trim()));
+
+  if (
+    motif.length === 0 ||
+    motif.some((pitch) => !Number.isInteger(pitch) || pitch < 0 || pitch > 127)
+  ) {
+    setMotifMessage('Enter valid MIDI pitches, separated by commas.');
+    setMotifMatches([]);
+    return;
+  }
+
+  const matches = searchMotif(score, motif, {
+  transposed: findTransposed,
+});
+
+  setMotifMatches(matches);
+  setMotifMessage(
+    matches.length
+      ? `Found ${matches.length} matching occurrence(s).`
+      : 'No matching motif found.',
+  );
+};
+const handleRhythmSearch = () => {
+  const rhythm = rhythmSequence;
+
+  if (rhythm.length === 0) {
+    setRhythmMessage('Select at least one note value first.');
+    setRhythmMatches([]);
+    return;
+  }
+
+  const matches = searchRhythm(score, rhythm, {
+    proportional: proportionalRhythm,
+  });
+
+  setRhythmMatches(matches);
+  setRhythmMessage(
+    matches.length
+      ? `Found ${matches.length} matching rhythm(s).`
+      : 'No matching rhythm found.',
+  );
+};
+  const handlePlay = () => {
+    if (isPlaying) return;
+    setIsPlaying(true);
+    audioEngine.playScore(score, () => setIsPlaying(false));
+  };
+
+  return showDevelopmentCenter ? (
+    <DevelopmentCenter onBack={() => setShowDevelopmentCenter(false)} />
+  ) : (
+    <div className="app-shell" style={{ width: '100%', maxWidth: 1360, margin: '0 auto', padding: 'clamp(12px, 2vw, 24px)', boxSizing: 'border-box', fontFamily: 'system-ui, sans-serif', background: 'var(--bg)', color: 'var(--text)', minHeight: '100vh' }}>
+      <header className="app-header" style={{
+        display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+        gap: '16px', flexWrap: 'wrap', padding: '14px 18px',
+        marginBottom: '18px', background: 'var(--panel)',
+        border: '1px solid var(--border)', borderRadius: '12px',
+        boxShadow: '0 2px 8px rgba(0,0,0,0.06)',
+      }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+          <div style={{ width: '42px', height: '42px', display: 'grid',
+            placeItems: 'center', borderRadius: '10px', background: '#1d4ed8',
+            color: '#fff', fontSize: '23px', fontWeight: 800 }}>♫</div>
+          <div>
+            <div style={{ fontSize: '19px', fontWeight: 800 }}>Piano Engraver</div>
+            <div style={{ fontSize: '11px', color: 'var(--muted, #64748b)' }}>Music notation studio · v0.1</div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+          <input ref={jsonInputRef} type="file" accept=".json,application/json"
+            onChange={handleImportJson} style={{ display: 'none' }} />
+          <button type="button" onClick={() => jsonInputRef.current?.click()}
+            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontWeight: 650 }}>
+            Open
+          </button>
+          <button type="button" onClick={() => setShowScoreManager((open) => !open)}
+            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid #0d9488', background: showScoreManager ? '#0d9488' : 'var(--bg)', color: showScoreManager ? '#fff' : 'var(--text)', fontWeight: 700 }}>
+            Score Manager
+          </button>
+          <button type="button" onClick={handleExportJson}
+            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid #2563eb', background: '#2563eb', color: '#fff', fontWeight: 700 }}>
+            Save Backup
+          </button>
+        <button
+          type="button"
+          onClick={() => setShowDevelopmentCenter(true)}
+          style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid #2563eb', background: 'var(--bg)', color: 'var(--text)', fontWeight: 700 }}
+        >
+          Development Center
+        </button>
+          <button type="button" onClick={handleUndo}
+            disabled={!canUndo}
+            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontWeight: 650, opacity: !canUndo ? 0.45 : 1 }}>
+            ↶ Undo
+          </button>
+          <button type="button" onClick={handleRedo}
+            disabled={!canRedo}
+            style={{ padding: '9px 14px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)', fontWeight: 650, opacity: !canRedo ? 0.45 : 1 }}>
+            ↷ Redo
+          </button>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
+          <label htmlFor="app-theme" style={{ fontSize: '13px', fontWeight: 650 }}>Appearance</label>
+          <select id="app-theme" value={theme}
+            onChange={(e) => setTheme(e.target.value as 'light' | 'dark' | 'amoled' | 'system')}
+            style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid var(--border)', background: 'var(--bg)', color: 'var(--text)' }}>
+            <option value="light">☀️ Light</option>
+            <option value="dark">🌙 Dark</option>
+            <option value="amoled">🌑 AMOLED</option>
+            <option value="system">📱 System</option>
+          </select>
+        </div>
+      </header>
+
+      {showScoreManager && (
+        <section style={{
+          marginBottom: '18px', padding: '16px',
+          border: '1px solid var(--border)', borderRadius: '12px',
+          background: 'var(--panel)', color: 'var(--text)',
+        }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+            <div>
+              <h2 style={{ margin: '0 0 4px', fontSize: '18px' }}>Score Manager</h2>
+              <div style={{ fontSize: '12px', color: 'var(--muted, #64748b)' }}>
+                {scoreDocuments.length} composition(s) · Active: {scoreTitle}
+              </div>
+            </div>
+            <div style={{ display: 'flex', gap: '7px', flexWrap: 'wrap' }}>
+              <button type="button" onClick={createNewScoreDocument}>+ New</button>
+              <button type="button" onClick={saveCurrentDocument}>Save</button>
+              <button type="button" onClick={renameCurrentDocument}>Rename</button>
+              <button type="button" onClick={deleteCurrentDocument}
+                disabled={scoreDocuments.length <= 1}>Delete</button>
+              <button type="button" onClick={() => setShowScoreManager(false)}>Close</button>
+            </div>
+          </div>
+
+          <div style={{ display: 'grid', gap: '8px', marginTop: '14px' }}>
+            {scoreDocuments.map((item) => (
+              <div key={item.id} style={{
+                display: 'flex', alignItems: 'center', justifyContent: 'space-between',
+                gap: '10px', flexWrap: 'wrap', padding: '10px',
+                border: '1px solid var(--border)', borderRadius: '8px',
+                background: item.id === activeDocumentId ? 'var(--bg)' : 'transparent',
+              }}>
+                <div style={{ minWidth: 0 }}>
+                  <div style={{ fontWeight: 700 }}>{item.title}</div>
+                  <div style={{ fontSize: '12px', color: 'var(--muted, #64748b)' }}>
+                    {item.composer} · {item.tempoBpm} BPM
+                    {item.id === activeDocumentId ? ' · Current composition' : ''}
+                  </div>
+                </div>
+                <button type="button" onClick={() => openScoreDocument(item.id)}
+                  disabled={item.id === activeDocumentId}>
+                  {item.id === activeDocumentId ? 'Open' : 'Open composition'}
+                </button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      <div className="workspace-layout">
+      <aside className="analysis-sidebar">
+      <section style={{ marginBottom: '16px', padding: '14px', border: '1px solid #94a3b8', borderRadius: '10px', background: '#ffffff', color: '#0f172a' }}>
+        <h3 style={{ margin: '0 0 14px', fontSize: '16px' }}>Score Navigator</h3>
+
+        <div style={{ marginBottom: '16px' }}>
+          <div style={{ fontSize: '12px', fontWeight: 700, marginBottom: '8px', color: '#64748b' }}>INSTRUMENTS</div>
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '6px' }}>
+            <button type="button" onClick={() => setActiveStaff(0)} style={{ padding: '9px 5px', borderRadius: '7px', border: '1px solid #94a3b8', background: activeStaff === 0 ? '#1e293b' : '#f8fafc', color: activeStaff === 0 ? '#ffffff' : '#0f172a', fontWeight: 600 }}>
+              Treble
+            </button>
+            <button type="button" onClick={() => setActiveStaff(1)} style={{ padding: '9px 5px', borderRadius: '7px', border: '1px solid #94a3b8', background: activeStaff === 1 ? '#1e293b' : '#f8fafc', color: activeStaff === 1 ? '#ffffff' : '#0f172a', fontWeight: 600 }}>
+              Bass
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#64748b' }}>MEASURES</span>
+            <span style={{ fontSize: '12px', color: '#64748b' }}>{scoreMeasures.length} total</span>
+          </div>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, minmax(0, 1fr))', gap: '6px', maxHeight: '220px', overflowY: 'auto' }}>
+            {scoreMeasures.map((_, index) => (
+              <button
+                key={index}
+                type="button"
+                onClick={() => setRangeStartBar(index)}
+                aria-pressed={rangeStartBar === index}
+                style={{ padding: '9px 4px', borderRadius: '6px', border: '1px solid #cbd5e1', background: rangeStartBar === index ? '#2563eb' : '#f8fafc', color: rangeStartBar === index ? '#ffffff' : '#0f172a', fontWeight: rangeStartBar === index ? 700 : 500 }}
+              >
+                {index + 1}
+              </button>
+            ))}
+            {scoreMeasures.length === 0 && <span style={{ gridColumn: '1 / -1', fontSize: '12px', color: '#64748b' }}>No measures available</span>}
+          </div>
+        </div>
+      </section>
+      <div style={{ marginBottom: '16px', padding: '12px', border: '1px solid #94a3b8', borderRadius: '10px' }}>
+  <h3>Motif Search</h3>
+  <p>Enter MIDI pitches separated by commas:</p>
+
+  <input
+    value={motifInput}
+    onChange={(event) => setMotifInput(event.target.value)}
+    placeholder="Example: 60, 62, 64"
+    style={{ width: '100%', padding: '10px', margin: '8px 0', boxSizing: 'border-box' }}
+  />
+<label style={{ display: 'block', margin: '8px 0' }}>
+  <input
+    type="checkbox"
+    checked={findTransposed}
+    onChange={(event) => setFindTransposed(event.target.checked)}
+  />
+  {' '}Find transposed versions
+</label>
+  <button onClick={handleMotifSearch}>
+    Search Score
+  </button>
+
+  {motifMessage && <p>{motifMessage}</p>}
+
+  {motifMatches.length > 0 && (
+    <ol>
+      {motifMatches.map((match, index) => (
+        <li key={`${match.partIndex}-${match.eventIds[0]}-${index}`}>
+          Measure {match.measureNumber}, staff {match.staffIndex + 1}
+        </li>
+      ))}
+    </ol>
+  )}
+</div>
+      </aside>
+      <aside className="analysis-sidebar analysis-sidebar-right">
+      <div className="editor-top-layout">
+      <div className="rhythm-search-panel" style={{
+        marginBottom: '18px',
+        padding: '16px',
+        border: '1px solid #cbd5e1',
+        borderRadius: '12px',
+        background: '#f8fafc',
+        color: '#0f172a',
+        boxShadow: '0 2px 6px rgba(15, 23, 42, 0.06)',
+      }}>
+        <h3 style={{ margin: '0 0 8px', fontSize: '1.15rem' }}>
+          Rhythm Search
+        </h3>
+
+        <p style={{ margin: '0 0 12px', color: '#475569' }}>
+          Select the note values you want to search for:
+        </p>
+
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gap: '8px',
+          margin: '12px 0 18px',
+        }}>
+          {DURATIONS.map((duration) => (
+            <button
+              key={duration.ticks}
+              onClick={() => setRhythmSequence((prev) => [...prev, duration.ticks])}
+              style={{
+                padding: '10px 4px',
+                border: '1px solid #cbd5e1',
+                borderRadius: '9px',
+                background: '#ffffff',
+                color: '#0f172a',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              <span style={{ display: 'block', fontSize: '1.5rem' }}>
+                {duration.symbol}
+              </span>
+              <span style={{ fontSize: '0.8rem' }}>
+                {duration.label}
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <p style={{ margin: '0 0 8px', color: '#475569', fontSize: '0.9rem' }}>
+          Add a rest:
+        </p>
+
+        <div style={{
+          display: 'grid',
+          gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+          gap: '8px',
+          margin: '0 0 18px',
+        }}>
+          {DURATIONS.map((duration) => (
+            <button
+              key={`rest-${duration.ticks}`}
+              onClick={() => setRhythmSequence((prev) => [...prev, -duration.ticks])}
+              style={{
+                padding: '10px 4px',
+                border: '1px solid #cbd5e1',
+                borderRadius: '9px',
+                background: '#fff7ed',
+                color: '#9a3412',
+                cursor: 'pointer',
+                fontWeight: 600,
+              }}
+            >
+              <span style={{ display: 'block', fontSize: '1.5rem' }}>
+                {REST_SYMBOLS[duration.ticks]}
+              </span>
+              <span style={{ fontSize: '0.8rem' }}>
+                {duration.label} rest
+              </span>
+            </button>
+          ))}
+        </div>
+
+        <div style={{
+          padding: '12px',
+          border: '1px solid #cbd5e1',
+          borderRadius: '9px',
+          background: '#ffffff',
+          marginBottom: '12px',
+        }}>
+          <strong style={{ display: 'block', marginBottom: '10px', fontSize: '0.9rem' }}>
+            Selected rhythm
+          </strong>
+
+          <div style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            alignItems: 'center',
+            gap: '8px',
+            minHeight: '48px',
+          }}>
+            {rhythmSequence.length === 0 ? (
+              <span style={{ color: '#64748b', fontSize: '0.9rem' }}>
+                No rhythm events selected yet
+              </span>
+            ) : (
+              rhythmSequence.map((ticks, index) => {
+                const isRest = ticks < 0;
+                const duration = DURATIONS.find((d) => d.ticks === Math.abs(ticks));
+                return (
+                  <div
+                    key={`${ticks}-${index}`}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      minWidth: '48px',
+                      padding: '5px 9px',
+                      border: '1px solid #99aabf',
+                      borderRadius: '8px',
+                      background: '#eff6ff',
+                    }}
+                  >
+                    <span style={{ fontSize: '1.6rem', lineHeight: 1.3 }}>
+                      {isRest ? REST_SYMBOLS[Math.abs(ticks)] : duration?.symbol ?? '?'}
+                    </span>
+                    <span style={{ fontSize: '0.7rem', color: '#475569' }}>
+                      {isRest ? `${duration?.label ?? 'Unknown'} rest` : duration?.label ?? 'Unknown'}
+                    </span>
+                  </div>
+                );
+              })
+            )}
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '12px' }}>
+          <button
+            onClick={() => setRhythmSequence((prev) => prev.slice(0, -1))}
+            disabled={rhythmSequence.length === 0}
+            style={{
+              padding: '9px 14px',
+              border: '1px solid #cbd5e1',
+              borderRadius: '8px',
+              background: rhythmSequence.length ? '#e2e8f0' : '#f1f5f9',
+              color: '#334155',
+              cursor: rhythmSequence.length ? 'pointer' : 'not-allowed',
+              fontWeight: 600,
+              opacity: rhythmSequence.length ? 1 : 0.55,
+            }}
+          >
+            Undo Last
+          </button>
+
+          <button
+            onClick={() => setRhythmSequence([])}
+            disabled={rhythmSequence.length === 0}
+            style={{
+              padding: '9px 14px',
+              border: '1px solid #fecaca',
+              borderRadius: '8px',
+              background: '#fee2e2',
+              color: '#991b1b',
+              cursor: rhythmSequence.length ? 'pointer' : 'not-allowed',
+              fontWeight: 600,
+              opacity: rhythmSequence.length ? 1 : 0.55,
+            }}
+          >
+            Clear
+          </button>
+        </div>
+
+        <label style={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: '7px',
+          margin: '12px 0',
+          fontSize: '0.9rem',
+        }}>
+          <input
+            type="checkbox"
+            checked={proportionalRhythm}
+            onChange={(event) => setProportionalRhythm(event.target.checked)}
+          />
+          Find proportional rhythms
+        </label>
+
+        <button
+          onClick={handleRhythmSearch}
+          style={{
+            width: '100%',
+            padding: '12px',
+            border: 'none',
+            borderRadius: '9px',
+            background: '#0d9488',
+            color: '#ffffff',
+            cursor: 'pointer',
+            fontWeight: 700,
+            fontSize: '0.95rem',
+          }}
+        >
+          Search Rhythm
+        </button>
+
+        {rhythmMessage && <p>{rhythmMessage}</p>}
+
+        {rhythmMatches.length > 0 && (
+          <ol>
+            {rhythmMatches.map((match, index) => (
+              <li key={`${match.partIndex}-${match.eventIds[0]}-${index}`}>
+                Measure {match.measureNumber}, staff {match.staffIndex + 1}
+              </li>
+            ))}
+          </ol>
+        )}
+      </div>
+      </div>
+      </aside>
+      <main className="editor-main">
+<div className="editor-heading">
+        <h2 style={{ margin: 0, fontSize: '1.15rem' }}>Piano Engraver v0.1</h2>
+          <span style={{ fontSize: '0.85rem', color: '#4b5563' }}>
+            Beat 1 Harmony: <strong>{detectedChords[0] || (beatOneNotes.length ? beatOneNotes.join(', ') : 'Empty')}</strong>
+          </span>
+        </div>
+
+        <div className="editor-actions">
+          <button onClick={handleUndo}
+            style={{ padding: '10px 16px', background: '#475569', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600 }}
+          >
+            Undo
+          </button>
+          <button
+            onClick={() => setShowNoteLabels((v) => !v)}
+            style={{
+              padding: '10px 14px',
+              background: showNoteLabels ? '#0d9488' : '#e2e8f0',
+              color: showNoteLabels ? '#fff' : '#0f172a',
+              border: 'none',
+              borderRadius: '8px',
+              fontWeight: 600,
+            }}
+          >
+            {showNoteLabels ? 'Labels: ON' : 'Labels: OFF'}
+          </button>
+          <button
+            onClick={handlePlay}
+            style={{ padding: '10px 16px', background: '#2563eb', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600 }}
+          >
+            {isPlaying ? 'Playing...' : 'Play'}
+          </button>
+          <button
+            onClick={() => { setStatusMsg(null); handleClear(); }}
+            style={{ padding: '10px 14px', background: '#ef4444', color: '#fff', border: 'none', borderRadius: '8px', fontWeight: 600 }}
+          >
+            Clear
+          </button>
+        </div>
+
+      <div className="no-print" style={{ marginTop: "8px", padding: "6px 10px", borderRadius: "8px", background: "#f1f5f9", fontSize: "12px", color: "#334155", display: "flex", justifyContent: "space-between", flexWrap: "wrap", gap: "8px" }}>
+          <span>Bars: <strong>{score?.parts?.[0]?.measures?.length ?? 1}</strong> • Active Bar: <strong>{rangeStartBar + 1}</strong> • Staff: <strong>{activeStaff === 0 ? "Treble" : "Bass"}</strong></span>
+          <span>Notes: <strong>{totalScoreNotes}</strong></span> • <span>Meter: <strong>{String(timeSignature ?? "4/4")}</strong></span> • <span>BPM: <strong>{tempoBpm}</strong></span> • <span>Quiz: <strong>{quizScore}/{quizAttempts}</strong></span> • <span>Streak: <strong>{quizStreak}</strong></span> • <span>Articulation: <strong>{activeArticulation}</strong> • Tie: <strong>{tieNextNote ? "ON" : "OFF"}</strong></span> • <span>{autosaveError ? <strong style={{ color: "#dc2626" }}>Autosave failed</strong> : lastAutosaveAt ? <>Autosaved: <strong>{lastAutosaveAt}</strong></> : "Autosave ready"}</span>
+        </div>
+        {statusMsg && <div style={{ color: "#b45309", marginBottom: 8, fontSize: "0.85rem" }}>{statusMsg}</div>}
+      <div className="no-print piano-keyboard-dock" style={{ marginBottom: '12px', padding: '10px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '10px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', gap: '8px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>
+              Piano Keyboard ({pianoKeys[0]?.pitch}–{pianoKeys[pianoKeys.length - 1]?.pitch}) • Auto-saved
+            </span>
+            <div style={{ display: 'flex', gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => setKeyboardOctaveOffset((o) => Math.max(-2, o - 1))}
+                style={{ padding: '4px 8px', fontSize: '12px', borderRadius: '6px', border: '1px solid #94a3b8', background: '#ffffff', color: '#0f172a', fontWeight: 600 }}
+              >
+                Oct -
+              </button>
+              <button
+                type="button"
+                onClick={() => setKeyboardOctaveOffset((o) => Math.min(2, o + 1))}
+                style={{ padding: '4px 8px', fontSize: '12px', borderRadius: '6px', border: '1px solid #94a3b8', background: '#ffffff', color: '#0f172a', fontWeight: 600 }}
+              >
+                Oct +
+              </button>
+              <button
+              type="button"
+              onClick={() => setKeyboardInsertMode((m) => !m)}
+              style={{
+                padding: '4px 10px',
+                fontSize: '12px',
+                borderRadius: '6px',
+                border: '1px solid #94a3b8',
+                background: keyboardInsertMode ? '#0f172a' : '#ffffff',
+                color: keyboardInsertMode ? '#ffffff' : '#0f172a',
+                fontWeight: 600,
+              }}
+            >
+              {keyboardInsertMode ? 'Mode: Insert + Play' : 'Mode: Audition Only'}
+            </button>
+            </div>
+          </div>
+          <div style={{ display: 'flex', overflowX: 'auto', paddingBottom: '4px', gap: '2px' }}>
+            {pianoKeys.map((k) => (
+              <button
+                key={k.pitch}
+                type="button"
+                onClick={() => handlePianoKeyPress(k.pitch)}
+                style={{
+                  minWidth: k.isSharp ? '28px' : '38px',
+                  height: k.isSharp ? '68px' : '104px',
+                  background: activeKeyPitch === k.pitch
+                    ? '#0d9488'
+                    : k.isSharp
+                      ? '#1e293b'
+                      : '#ffffff',
+                  color: activeKeyPitch === k.pitch || k.isSharp ? '#ffffff' : '#0f172a',
+                  border: '1px solid #475569',
+                  borderRadius: '0 0 6px 6px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  justifyContent: 'flex-end',
+                  alignItems: 'center',
+                  paddingBottom: '6px',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  flexShrink: 0,
+                }}
+              >
+                {k.pitch}
+              </button>
+            ))}
+          </div>
+        </div>
+        {typeof quizMode !== "undefined" && quizMode && (
+          <div className="no-print" style={{ marginBottom: '12px', padding: '12px', background: '#f0f9ff', border: '1px solid #7dd3fc', borderRadius: '10px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
+                <strong style={{ fontSize: '14px', color: '#0c4a6e' }}>Sight-Reading & Chord Quiz</strong>
+                <select
+                  value={quizType}
+                  onChange={(e) => {
+                    const nextType = e.target.value as 'sight-reading' | 'chord' | 'interval' | 'key-sig';
+                    setQuizType(nextType);
+                    generateNextQuizPrompt(nextType);
+                  }}
+                  style={{ padding: '4px 8px', borderRadius: '6px', border: '1px solid #38bdf8', background: '#fff' }}
+                >
+                  <option value="sight-reading">Sight-Reading (Single Note)</option>
+                  <option value="chord">Chord Identification</option><option value="interval">Interval Recognition</option><option value="key-sig">Key Signature Drill</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={() => void playQuizAudio(quizPitches, quizType === 'chord')}
+                  style={{ padding: '4px 10px', borderRadius: '6px', border: 'none', background: '#0284c7', color: '#fff', fontWeight: 600 }}
+                >
+                  Play Prompt
+                </button>
+                <button
+                  type="button"
+                  onClick={() => generateNextQuizPrompt(quizType)}
+                  style={{ padding: '4px 10px', borderRadius: '6px', border: '1px solid #0284c7', background: '#fff', color: '#0284c7', fontWeight: 600 }}
+                >
+                  Skip
+                </button>
+              </div>
+              <span style={{ fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
+                Score: {quizScore} • Streak: {quizStreak}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px' }}>
+              {quizOptions.map((opt) => (
+                <button
+                  key={opt}
+                  type="button"
+                  onClick={() => handleAnswerQuiz(opt)}
+                  style={{ padding: '8px 14px', borderRadius: '8px', border: '1px solid #0284c7', background: '#ffffff', color: '#0c4a6e', fontWeight: 700 }}
+                >
+                  {opt}
+                </button>
+              ))}
+            </div>
+            {quizFeedback && (
+              <div style={{ fontSize: '13px', fontWeight: 600, color: '#0c4a6e' }}>{quizFeedback}</div>
+            )}
+          </div>
+        )}
+        <div className="no-print" style={{ display: 'flex', gap: '10px', marginBottom: '10px', flexWrap: 'wrap', alignItems: 'center' }}>
+          <button
+            type="button"
+            onClick={() => void handlePlayScore()}
+            style={{
+              padding: '8px 14px',
+              background: isPlayingScore ? '#991b1b' : '#15803d',
+              color: '#fff',
+              border: 'none',
+              borderRadius: '8px',
+              fontWeight: 700,
+            }}
+          >
+            {isPlayingScore ? 'Stop Score' : 'Play Score'}
+          </button>
+          <label style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, color: '#334155' }}>
+            Tempo: {tempoBpm} BPM
+            <input
+              type="range"
+              min={40}
+              max={200}
+              value={tempoBpm}
+              onChange={(e) => updateTempoBpm(Number(e.target.value))}
+            />
+          </label>
+        </div>
+      <section className="editor-tools">
+      <div className="editor-ribbon-heading">
+        <strong>Editing Ribbon</strong>
+        <span>Measures · Notes · Chords · Templates · Advanced</span>
+      </div>
+                <div className="ribbon-tabs" style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', borderBottom: '2px solid #cbd5e1', paddingBottom: '7px', marginBottom: '10px' }}>
+          {(['Home', 'Note Input', 'Notations', 'Measures', 'Chords', 'View', 'Advanced'] as const).map((tab) => (
+            <button key={tab} type="button" onClick={() => setActiveRibbonTab(tab)}
+              aria-pressed={activeRibbonTab === tab}
+              style={{ padding: '9px 14px', border: '1px solid #cbd5e1', borderBottom: activeRibbonTab === tab ? '3px solid #2563eb' : '1px solid #cbd5e1', borderRadius: '7px 7px 0 0', background: activeRibbonTab === tab ? '#eaf2ff' : '#f8fafc', color: activeRibbonTab === tab ? '#1d4ed8' : '#334155', fontWeight: 700, cursor: 'pointer' }}>
+              {tab}
+            </button>
+          ))}
+        </div>
+        <div className="ribbon-panel" style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', padding: '12px', marginBottom: '10px', minHeight: '58px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
+          {activeRibbonTab === 'Home' && <>
+            <button onClick={handleLoadScaleTemplate}>C Scale Template</button>
+            <button onClick={handleLoadAlbertiTemplate}>Alberti Template</button>
+            <button onClick={handleLoadCadenceTemplate}>I–IV–V–I Cadence</button>
+            <button onClick={() => handleTransposeSemitones(-1)}>−1 Semitone</button>
+            <button onClick={() => handleTransposeSemitones(1)}>+1 Semitone</button>
+            <button onClick={handleCopyBar}>Copy Bar</button>
+            <button onClick={handlePasteBar}>Paste Bar</button>
+            {[1, 2, 3].map((slot) => <button key={slot} onClick={() => handleSaveSlot(slot)}>Save S{slot}</button>)}
+            {[1, 2, 3].map((slot) => <button key={slot} onClick={() => handleLoadSlot(slot)}>Load S{slot}</button>)}
+          </>}
+          {activeRibbonTab === 'Note Input' && <>
+            {DURATIONS.map((d) => <button key={d.ticks} onClick={() => { setChordStackMode(false); setSelectedDuration(d.ticks); }}
+              style={{ fontWeight: selectedDuration === d.ticks ? 800 : 500, background: selectedDuration === d.ticks ? '#dbeafe' : '#fff' }}>{d.label}</button>)}
+            <button onClick={handleAddRest}>＋ Add Rest</button>
+            <button onClick={() => handleShiftLastNoteOctave(-1)}>Last Note −8va</button>
+            <button onClick={() => handleShiftLastNoteOctave(1)}>Last Note +8va</button>
+            <button onClick={() => handleSetLastEventDuration(960)}>Last: Quarter</button>
+            <button onClick={() => handleSetLastEventDuration(1920)}>Last: Half</button>
+            <button onClick={() => handleSetLastEventDuration(3840)}>Last: Whole</button>
+            <button onClick={() => handleScaleLastDuration(0.5)}>Halve Last Duration</button>
+            <button onClick={() => handleScaleLastDuration(2)}>Double Last Duration</button>
+            <button onClick={handleDuplicateLastEvent}>Duplicate Last Note</button>
+            <button onClick={handlePopLastEvent}>Remove Last Note</button>
+          </>}
+          {activeRibbonTab === 'Notations' && <>
+            {(['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const).map((dyn) =>
+              <button key={dyn} onClick={() => applyMeasureDynamic(dyn)}>{dyn}</button>)}
+            <button onClick={toggleMeasurePedal}>Pedal</button>
+            {(['none', 'staccato', 'accent', 'tenuto'] as const).map((art) =>
+              <button key={art} onClick={() => toggleLastEventModifier('articulation', art)}>
+                {art === 'none' ? 'Plain' : art}
+              </button>)}
+            <button onClick={() => toggleLastEventModifier('tie')}>Tie</button>
+            <button
+              type="button"
+              onClick={() =>
+                setActiveArticulation((prev) =>
+                  prev === 'none'
+                    ? 'staccato'
+                    : prev === 'staccato'
+                    ? 'accent'
+                    : prev === 'accent'
+                    ? 'tenuto'
+                    : 'none'
+                )
+              }
+              style={{
+                background: activeArticulation !== 'none' ? '#ede9fe' : '#fff',
+                fontWeight: 600,
+              }}
+            >
+              {`Artic: ${activeArticulation}`}
+            </button>
+            <button
+              type="button"
+              onClick={() => setTieNextNote((t) => !t)}
+              style={{
+                background: tieNextNote ? '#dcfce7' : '#fff',
+                fontWeight: 600,
+              }}
+            >
+              {tieNextNote ? 'Tie: ON' : 'Tie: OFF'}
+            </button>
+            <button onClick={handleCycleBarDynamic}>Cycle Dynamic</button>
+            <span
+              style={{
+                padding: '5px 10px',
+                borderRadius: '6px',
+                background: '#eef2ff',
+                border: '1px solid #c7d2fe',
+                color: '#1e1b4b',
+                fontSize: '0.85rem',
+                fontWeight: 600,
+              }}
+            >
+              {`New notes: Artic = ${activeArticulation} · Tie = ${tieNextNote ? 'ON' : 'OFF'}`}
+            </span>
+          </>}
+          {activeRibbonTab === 'Measures' && <>
+            <button onClick={handlePrevBar}>◀ Previous Bar</button>
+            <button onClick={handleNextBar}>Next Bar ▶</button>
+            <button onClick={handleInsertMeasureAfter}>＋ Insert Bar</button>
+            <button onClick={handleDuplicateBar}>Duplicate Bar</button>
+            <button onClick={handleMoveBar.bind(null, -1)}>Move Bar ◀</button>
+            <button onClick={handleMoveBar.bind(null, 1)}>Move Bar ▶</button>
+            <button type="button" onClick={handleClearCurrentBar}>Clear Bar</button>
+            <button onClick={handleDeleteMeasure}>Delete Bar</button>
+            <button onClick={handleSwapBarStaves}>Swap Staves</button>
+            <button onClick={() => setAutoAdvanceBar(v => !v)}>Auto Advance: {autoAdvanceBar ? 'ON' : 'OFF'}</button>
+          </>}
+          {activeRibbonTab === 'Chords' && <>
+            <button onClick={() => handleInsertChordPreset('maj')}>＋ Major</button>
+            <button onClick={() => handleInsertChordPreset('min')}>＋ Minor</button>
+            <button onClick={() => handleInsertChordPreset('dom7')}>＋ Dominant 7</button>
+            <label>Root note
+              <select value={rootNote} onChange={e => setRootNote(e.target.value)}>
+                {['C', 'D', 'E', 'F', 'G', 'A', 'B', 'Bb', 'Eb', 'F#'].map(n => <option key={n} value={n}>{n}</option>)}
+              </select>
+            </label>
+            <button onClick={() => handleInsertScaleOrArp('scale')}>＋ Insert Scale</button>
+            <button onClick={() => handleInsertScaleOrArp('arp')}>＋ Insert Arpeggio</button>
+            <button onClick={() => setChordStackMode(v => !v)}>{chordStackMode ? 'Chord Stacking ON' : 'Stack Chord'}</button>
+          </>}
+          {activeRibbonTab === 'View' && <>
+            <button onClick={() => setPrintPreviewMode(v => !v)}>{printPreviewMode ? 'Exit Sheet View' : 'Sheet View'}</button>
+            <button onClick={() => setShowNoteLabels(v => !v)}>{showNoteLabels ? 'Hide Note Labels' : 'Show Note Labels'}</button>
+            <button onClick={() => setActiveStaff(0)}>Treble Staff</button>
+            <button onClick={() => setActiveStaff(1)}>Bass Staff</button>
+            <button onClick={() => setCompactToolbar(v => !v)}>{compactToolbar ? 'Full Bar' : 'Compact Bar'}</button>
+          </>}
+          {activeRibbonTab === 'Advanced' && <span style={{ color: '#475569', fontSize: '13px' }}>All original editing controls are available below.</span>}
+        </div>
+        {activeRibbonTab === 'Advanced' && (
+<div className="no-print" style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap', alignItems: 'center', padding: '8px 10px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px' }}>
+          <span style={{ fontSize: '12px', fontWeight: 700, color: '#334155' }}>Bar {rangeStartBar + 1} Expression:</span>
+          {(['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const).map((dyn) => (
+            <button
+              key={dyn}
+              type="button"
+              onClick={() => applyMeasureDynamic(dyn)}
+              style={{
+                padding: '3px 8px',
+                borderRadius: '6px',
+                border: '1px solid #94a3b8',
+                background: (measureMarkings[rangeStartBar]?.dynamic ?? selectedDynamic) === dyn ? '#0f172a' : '#ffffff',
+                color: (measureMarkings[rangeStartBar]?.dynamic ?? selectedDynamic) === dyn ? '#ffffff' : '#0f172a',
+                fontStyle: 'italic',
+                fontWeight: 700,
+                fontSize: '12px',
+              }}
+            >
+              {dyn}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={toggleMeasurePedal}
+            style={{
+              padding: '3px 10px',
+              borderRadius: '6px',
+              border: '1px solid #94a3b8',
+              background: measureMarkings[rangeStartBar]?.pedal ? '#0d9488' : '#ffffff',
+              color: measureMarkings[rangeStartBar]?.pedal ? '#ffffff' : '#0f172a',
+              fontWeight: 700,
+              fontSize: '12px',
+            }}
+          >
+            {measureMarkings[rangeStartBar]?.pedal ? 'Ped. ON *' : 'Ped.'}
+          </button>
+          {(["none", "staccato", "accent", "tenuto"] as const).map((art) => (
+            <button
+              key={art}
+              type="button"
+              onClick={() => toggleLastEventModifier("articulation", art)}
+              style={{
+                padding: "3px 8px",
+                borderRadius: "6px",
+                border: "1px solid #94a3b8",
+                background: activeArticulation === art ? "#1e3a8a" : "#ffffff",
+                color: activeArticulation === art ? "#ffffff" : "#0f172a",
+                fontWeight: 700,
+                fontSize: "12px",
+              }}
+            >
+              {art === "none" ? "Plain" : art === "staccato" ? "• Stacc" : art === "accent" ? "> Accent" : "— Tenuto"}
+            </button>
+          ))}
+          <button
+            type="button"
+            onClick={() => toggleLastEventModifier("tie")}
+            style={{
+              padding: "3px 8px",
+              borderRadius: "6px",
+              border: "1px solid #94a3b8",
+              background: tieNextNote ? "#0f766e" : "#ffffff",
+              color: tieNextNote ? "#ffffff" : "#0f172a",
+              fontWeight: 700,
+              fontSize: "12px",
+            }}
+          >
+            Tie ⁀
+          </button>
+          <button type="button" onClick={handlePrevBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>◀ Bar</button>
+          <button type="button" onClick={handleNextBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Bar ▶</button>
+          <button
+            type="button"
+            onClick={() => handleTransposeSemitones(-1)}
+            style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}
+          >
+            -1 Semi
+          </button>
+          <button
+            type="button"
+            onClick={() => handleTransposeSemitones(1)}
+            style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}
+          >
+            +1 Semi
+          </button>
+          <button
+            type="button"
+            onClick={handleLoadScaleTemplate}
+            style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: "12px" }}
+          >
+            C Scale Template
+          </button>
+          <button type="button" onClick={handleCopyBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Copy Bar</button>
+          <button type="button" onClick={handlePasteBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Paste Bar</button>
+          <button type="button" onClick={() => handleShiftLastNoteOctave(-1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Note -8va</button>
+          <button type="button" onClick={() => handleShiftLastNoteOctave(1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Note +8va</button>
+          <button type="button" onClick={handleLoadAlbertiTemplate} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: "12px" }}>Alberti Template</button>
+          <button type="button" onClick={handleLoadCadenceTemplate} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: "12px" }}>I–IV–V–I Cadence</button>
+          <button type="button" onClick={() => handleSetLastEventDuration(960)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>♩ Last</button>
+          <button type="button" onClick={() => handleSetLastEventDuration(1920)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>𝅗𝅥 Last</button>
+          <button type="button" onClick={() => handleSetLastEventDuration(3840)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>𝅝 Last</button>
+          {[1, 2, 3].map((sl) => (
+            <button key={sl} type="button" onClick={() => handleSaveSlot(sl)} onContextMenu={(e) => { e.preventDefault(); handleLoadSlot(sl); }} title="Click: Save Slot | Right-click: Load Slot" style={{ padding: "3px 7px", borderRadius: "6px", border: "1px solid #94a3b8", background: activeSlot === sl ? "#0f172a" : "#fff", color: activeSlot === sl ? "#fff" : "#0f172a", fontWeight: 700, fontSize: "11px" }}>S{sl} Save</button>
+          ))}
+          {[1, 2, 3].map((sl) => (
+            <button key={"l"+sl} type="button" onClick={() => handleLoadSlot(sl)} style={{ padding: "3px 7px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#f8fafc", color: "#0f172a", fontWeight: 700, fontSize: "11px" }}>S{sl} Load</button>
+          ))}
+          <button type="button" onClick={handleDuplicateBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Dup Bar</button>
+          <select value={rootNote} onChange={(e) => setRootNote(e.target.value)} aria-label="Scale Root" style={{ padding: "3px 6px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>
+            {["C", "D", "E", "F", "G", "A", "B", "Bb", "Eb", "F#"].map((rn) => <option key={rn} value={rn}>{rn}</option>)}
+          </select>
+          <button type="button" onClick={() => handleInsertScaleOrArp("scale")} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: "12px" }}>+ Scale</button>
+          <button type="button" onClick={() => handleInsertScaleOrArp("arp")} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#eff6ff", color: "#1d4ed8", fontWeight: 700, fontSize: "12px" }}>+ Arp</button>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 700, color: "#334155" }}>
+            Bars
+            <input type="number" min={1} max={Math.max(1, score?.parts?.[0]?.measures?.length ?? 1)} value={rangeStartBar + 1} onChange={(e) => { const n = Math.max(1, Math.min(score?.parts?.[0]?.measures?.length ?? 1, Number(e.target.value) || 1)); setActiveMeasure(n - 1); setRangeStartBar(n - 1); }} style={{ width: "44px", padding: "2px 4px", borderRadius: "4px", border: "1px solid #94a3b8", fontSize: "11px" }} />
+            –
+            <input type="number" min={1} max={Math.max(1, score?.parts?.[0]?.measures?.length ?? 1)} value={Math.min(Math.max(1, score?.parts?.[0]?.measures?.length ?? 1), rangeEndBar)} onChange={(e) => setRangeEndBar(Math.max(1, Number(e.target.value) || 1))} style={{ width: "44px", padding: "2px 4px", borderRadius: "4px", border: "1px solid #94a3b8", fontSize: "11px" }} />
+          </label>
+          <button type="button" onClick={() => setCompactToolbar((c) => !c)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: compactToolbar ? "#0f172a" : "#fff", color: compactToolbar ? "#fff" : "#0f172a", fontWeight: 700, fontSize: "11px" }}>
+            {compactToolbar ? "Full Bar" : "Compact Bar"}
+          </button>
+          <button type="button" onClick={handleSwapBarStaves} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Swap Staves</button>
+          <button type="button" onClick={() => handleScaleTempo(0.5)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>÷2 BPM</button>
+          <button type="button" onClick={() => handleScaleTempo(2)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>×2 BPM</button>
+          <button type="button" onClick={handleClearEntireScore} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #fca5a5", background: "#fef2f2", color: "#991b1b", fontWeight: 700, fontSize: "12px" }}>Clear All</button>
+          <button type="button" onClick={handleCycleKeySig} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Key: {String(keySignature ?? "C")}</button>
+          <button type="button" onClick={handleCycleTimeSig} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Meter: {String(timeSignature ?? "4/4")}</button>
+          <button type="button" onClick={() => setAutoAdvanceBar((v) => !v)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: autoAdvanceBar ? "#0f766e" : "#fff", color: autoAdvanceBar ? "#fff" : "#0f172a", fontWeight: 700, fontSize: "12px" }}>Auto-Bar: {autoAdvanceBar ? "ON" : "OFF"}</button>
+          <button type="button" onClick={() => handleInsertChordPreset("maj")} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#f0fdf4", color: "#166534", fontWeight: 700, fontSize: "12px" }}>+ Maj</button>
+          <button type="button" onClick={() => handleInsertChordPreset("min")} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#f0fdf4", color: "#166534", fontWeight: 700, fontSize: "12px" }}>+ Min</button>
+          <button type="button" onClick={() => handleInsertChordPreset("dom7")} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#f0fdf4", color: "#166534", fontWeight: 700, fontSize: "12px" }}>+ Dom7</button>
+          <button type="button" onClick={handlePopLastEvent} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Pop Last</button>
+          <button type="button" onClick={() => setPrintPreviewMode((p) => !p)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: printPreviewMode ? "#1e293b" : "#fff", color: printPreviewMode ? "#fff" : "#0f172a", fontWeight: 700, fontSize: "12px" }}>
+            {printPreviewMode ? "Exit Sheet View" : "Sheet View"}
+          </button>
+          <button type="button" onClick={() => handleMoveBar(-1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Move ◀</button>
+          <button type="button" onClick={() => handleMoveBar(1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Move ▶</button>
+          <button type="button" onClick={handleCycleBarDynamic} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Dyn: {measureMarkings?.[rangeStartBar]?.dynamic ?? "mf"}</button>
+          <button type="button" onClick={handleResetQuizStats} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Reset Quiz</button>
+          <button type="button" onClick={handleInvertBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Invert C4</button>
+          <button type="button" onClick={() => handleScaleLastDuration(0.5)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>÷2 Dur</button>
+          <button type="button" onClick={() => handleScaleLastDuration(2)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>×2 Dur</button>
+          <label style={{ display: "inline-flex", alignItems: "center", gap: "4px", fontSize: "11px", fontWeight: 700, color: "#334155" }}>
+            Go Bar
+            <input type="number" min={1} max={Math.max(1, score?.parts?.[0]?.measures?.length ?? 1)} value={rangeStartBar + 1} onChange={(e) => { const n = Math.max(1, Math.min(score?.parts?.[0]?.measures?.length ?? 1, Number(e.target.value) || 1)); setActiveMeasure(n - 1); }} style={{ width: "44px", padding: "2px 4px", borderRadius: "4px", border: "1px solid #94a3b8", fontSize: "11px" }} />
+          </label>
+          <button type="button" onClick={() => handleShiftLastOctave(-1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>-1 Oct</button>
+          <button type="button" onClick={() => handleShiftLastOctave(1)} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>+1 Oct</button>
+          <button type="button" onClick={handleDuplicateLastEvent} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Dup Last</button>
+          <button type="button" onClick={handleInsertMeasureAfter} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>+ Insert Bar</button>
+          <button type="button" onClick={handleClearCurrentBar} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #94a3b8", background: "#fff", color: "#0f172a", fontWeight: 700, fontSize: "12px" }}>Clear Bar</button>
+          <button type="button" onClick={handleDeleteMeasure} style={{ padding: "3px 8px", borderRadius: "6px", border: "1px solid #fca5a5", background: "#fef2f2", color: "#991b1b", fontWeight: 700, fontSize: "12px" }}>Delete Bar</button>
+          <span style={{ marginLeft: 'auto', fontSize: '11px', color: '#475569' }}>
+            Shortcuts: A–G enter notes • Space Play/Stop • Ctrl+Z Undo
+          </span>
+        </div>
+        )}
+      </section>
+        {(measureMarkings[rangeStartBar]?.dynamic || measureMarkings[rangeStartBar]?.pedal) && (
+          <div style={{ display: 'flex', justifyContent: 'space-between', padding: '0 8px 4px', fontSize: '13px', fontWeight: 700, color: '#0f172a' }}>
+            <span style={{ fontStyle: 'italic' }}>
+              {measureMarkings[rangeStartBar]?.dynamic ? `Dynamic (Bar ${rangeStartBar + 1}): ${measureMarkings[rangeStartBar].dynamic}` : ''}
+            </span>
+            <span>
+              {measureMarkings[rangeStartBar]?.pedal ? 'Ped. ────────── *' : ''}
+            </span>
+          </div>
+        )}
+        <div style={{ textAlign: "center", marginBottom: "10px", padding: "6px 0" }}>
+          <input
+            type="text"
+            value={scoreTitle}
+            onChange={(e) => {
+              const nextTitle = e.target.value;
+              setScoreTitle(nextTitle);
+              setScore((prev) => ({ ...prev, title: nextTitle }));
+            }}
+            aria-label="Score Title"
+            style={{ width: "100%", textAlign: "center", fontSize: "22px", fontWeight: 700, fontFamily: "Georgia, serif", border: "none", background: "transparent", color: "#0f172a" }}
+          />
+          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", padding: "0 12px", fontSize: "13px", color: "#334155", fontFamily: "Georgia, serif" }}>
+            <span><strong>Allegro / Moderato</strong> (♩ = {tempoBpm})</span>
+            <input
+              type="text"
+              value={scoreComposer}
+              onChange={(e) => {
+              const nextComposer = e.target.value;
+              setScoreComposer(nextComposer);
+              setScore((prev) => ({ ...prev, composer: nextComposer }));
+            }}
+              aria-label="Composer Name"
+              style={{ textAlign: "right", fontSize: "13px", fontStyle: "italic", fontFamily: "Georgia, serif", border: "none", background: "transparent", color: "#334155" }}
+            />
+          </div>
+        </div>
+        <GrandStaffCanvas
+          score={score}
+          width={containerWidth}
+          showNoteLabels={showNoteLabels}
+          highlightedEventIds={[
+            ...motifMatches.flatMap((match) => match.eventIds),
+            ...rhythmMatches.flatMap((match) => match.eventIds),
+          ]}
+        />
+
+      <div style={{ marginTop: '14px', background: '#f3f4f6', padding: '12px', borderRadius: '12px' }}>
+        <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>
+          <button
+            onClick={() => setActiveStaff(0)}
+            style={{
+              flex: 1,
+              padding: '10px',
+              borderRadius: '8px',
+              border: '2px solid #1f2937',
+              background: activeStaff === 0 ? '#1f2937' : '#fff',
+              color: activeStaff === 0 ? '#fff' : '#1f2937',
+              fontWeight: 600,
+            }}
+          >
+            Treble (RH)
+          </button>
+          <button
+            onClick={() => setActiveStaff(1)}
+            style={{
+              flex: 1,
+              padding: '10px',
+              borderRadius: '8px',
+              border: '2px solid #1f2937',
+              background: activeStaff === 1 ? '#1f2937' : '#fff',
+              color: activeStaff === 1 ? '#fff' : '#1f2937',
+              fontWeight: 600,
+            }}
+          >
+            Bass (LH)
+          </button>
+          <button
+            onClick={() => setChordStackMode(!chordStackMode)}
+            style={{
+              flex: 1,
+              padding: '10px',
+              borderRadius: '8px',
+              border: '2px solid #059669',
+              background: chordStackMode ? '#059669' : '#fff',
+              color: chordStackMode ? '#fff' : '#059669',
+              fontWeight: 600,
+            }}
+          >
+            {chordStackMode ? 'Stacking Chord: ON' : '+ Stack Chord'}
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveVoice((v) => (v === 1 ? 2 : 1))}
+            style={{
+              padding: '6px 10px',
+              borderRadius: '6px',
+              border: '1px solid #d1d5db',
+              background: activeVoice === 2 ? '#fef3c7' : '#fff',
+              color: '#111827',
+              fontWeight: 700,
+            }}
+          >
+            {`V${activeVoice}`}
+          </button>
+          <button
+            type="button"
+            onClick={handleInsertRest}
+            style={{
+              padding: '6px 10px',
+              borderRadius: '6px',
+              border: '1px solid #d1d5db',
+              background: '#f9fafb',
+              color: '#111827',
+              fontWeight: 600,
+            }}
+          >
+            + Rest
+          </button>
+        </div>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '6px', marginBottom: '10px' }}>
+          {DURATIONS.map((d) => (
+            <button
+              key={d.ticks}
+              onClick={() => {
+                setChordStackMode(false);
+                setSelectedDuration(d.ticks);
+              }}
+              style={{
+                padding: '10px 4px',
+                borderRadius: '8px',
+                border: '1px solid #d1d5db',
+                background: !chordStackMode && selectedDuration === d.ticks ? '#3b82f6' : '#fff',
+                color: !chordStackMode && selectedDuration === d.ticks ? '#fff' : '#111827',
+                fontWeight: 600,
+                fontSize: '0.85rem',
+              }}
+            >
+              {d.label}
+            </button>
+          ))}
+        </div>
+
+        <button
+          onClick={handleAddRest}
+          style={{
+            width: '100%',
+            padding: '12px',
+            marginBottom: '10px',
+            borderRadius: '8px',
+            border: '1px solid #64748b',
+            background: '#f1f5f9',
+            color: '#1e293b',
+            fontWeight: 700,
+            fontSize: '0.95rem',
+          }}
+        >
+          + Add Rest
+        </button>
+
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(6, 1fr)', gap: '6px' }}>
+          {PITCH_CLASSES.map((pc) => (
+            <button
+              key={pc}
+              onClick={() => handleAddPitch(pc)}
+              style={{
+                padding: '14px 0',
+                borderRadius: '8px',
+                border: '1px solid #9ca3af',
+                background: pc.includes('#') || pc.includes('b') ? '#374151' : '#ffffff',
+                color: pc.includes('#') || pc.includes('b') ? '#ffffff' : '#111827',
+                fontWeight: 700,
+                fontSize: '1rem',
+              }}
+            >
+              {pc}
+            </button>
+          ))}
+        </div>
+      </div>      </main>
+    </div>
+    </div>
+  );
+}
+
