@@ -3005,6 +3005,18 @@ const playbackTimersRef = useRef<number[]>([]);
   const [playbackVelocityPct, setPlaybackVelocityPct] = useState<number>(80);
   const safeVelocityGain = Math.max(0.1, Math.min(1, Math.round(playbackVelocityPct) / 100));
 
+  const [legatoGatePct, setLegatoGatePct] = useState<number>(85);
+  const safeLegatoGatePct = Math.max(25, Math.min(135, Math.round(legatoGatePct)));
+  const safeLegatoGateRatio = safeLegatoGatePct / 100;
+
+  const [muteTrebleVoice, setMuteTrebleVoice] = useState<boolean>(false);
+  const [soloTrebleVoice, setSoloTrebleVoice] = useState<boolean>(false);
+  const [muteBassVoice, setMuteBassVoice] = useState<boolean>(false);
+  const [soloBassVoice, setSoloBassVoice] = useState<boolean>(false);
+  const anyVoiceSoloed = soloTrebleVoice || soloBassVoice;
+  const isTrebleAudible = !muteTrebleVoice && (!anyVoiceSoloed || soloTrebleVoice);
+  const isBassAudible = !muteBassVoice && (!anyVoiceSoloed || soloBassVoice);
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -3923,6 +3935,77 @@ const handleRhythmSearch = () => {
                   {preset.label}
                 </button>
               ))}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Sustain / Legato Gate (A13):</span>
+              <label>
+                Gate {Math.round(safeLegatoGateRatio * 100)}%:{' '}
+                <input
+                  type="range"
+                  min={25}
+                  max={135}
+                  value={Math.round(safeLegatoGateRatio * 100)}
+                  onChange={(e) => setLegatoGatePct(Number(e.target.value))}
+                />
+              </label>
+              {[
+                { label: 'Staccato (35%)', value: 35 },
+                { label: 'Normal (85%)', value: 85 },
+                { label: 'Legato (120%)', value: 120 },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => setLegatoGatePct(preset.value)}
+                >
+                  {preset.label}
+                </button>
+              ))}
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Voice Mute / Solo (A13):</span>
+              <button
+                type="button"
+                onClick={() => setMuteTrebleVoice((prev) => !prev)}
+                aria-pressed={muteTrebleVoice}
+              >
+                {muteTrebleVoice ? 'Unmute Treble' : 'Mute Treble'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSoloTrebleVoice((prev) => !prev)}
+                aria-pressed={soloTrebleVoice}
+              >
+                {soloTrebleVoice ? 'Unsolo Treble' : 'Solo Treble'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setMuteBassVoice((prev) => !prev)}
+                aria-pressed={muteBassVoice}
+              >
+                {muteBassVoice ? 'Unmute Bass' : 'Mute Bass'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setSoloBassVoice((prev) => !prev)}
+                aria-pressed={soloBassVoice}
+              >
+                {soloBassVoice ? 'Unsolo Bass' : 'Solo Bass'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMuteTrebleVoice(false);
+                  setSoloTrebleVoice(false);
+                  setMuteBassVoice(false);
+                  setSoloBassVoice(false);
+                }}
+              >
+                Reset Voices
+              </button>
+              <span>
+                Active: {isTrebleAudible ? 'Treble' : 'Treble Off'} / {isBassAudible ? 'Bass' : 'Bass Off'}
+              </span>
             </div>
           </span>
         </div>
