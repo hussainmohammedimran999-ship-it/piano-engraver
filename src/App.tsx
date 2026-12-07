@@ -6295,6 +6295,16 @@ const handleRhythmSearch = () => {
             <div role="group" aria-label="Toolbar Density" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
               <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Toolbar Density</span>
               <button onClick={() => setCompactToolbar(v => !v)}>{compactToolbar ? 'Full Bar' : 'Compact Bar'}</button>
+              <button
+                type="button"
+                onClick={() => {
+                  setShowNoteLabels(true);
+                  setActiveStaff(0);
+                  setCompactToolbar(false);
+                }}
+              >
+                Reset View
+              </button>
             </div>
           </div>}
           {activeRibbonTab === 'Advanced' && <span style={{ color: '#475569', fontSize: '13px' }}>All original editing controls are available below.</span>}
