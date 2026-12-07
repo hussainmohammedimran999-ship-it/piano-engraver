@@ -21,6 +21,23 @@ export interface MeasureNumberingOptions {
   startOffset?: number;
 }
 
+export interface ScoreTextConfig {
+  title: string;
+  subtitle: string;
+  composer: string;
+  lyricist: string;
+  systemText: string;
+  staffText: string;
+  tempoMarking: string;
+  rehearsalMark: string;
+  expressionText: string;
+  techniqueText: string;
+  lyricsByMeasure: Record<number, string>;
+  fontFamily: 'serif' | 'sans' | 'mono';
+  fontSizePx: number;
+  textAlign: 'left' | 'center' | 'right';
+}
+
 export interface PageLayoutConfig {
   pageSize: 'letter' | 'a4' | 'tabloid';
   orientation: 'portrait' | 'landscape';
@@ -42,6 +59,7 @@ interface Props {
   measureMarkings?: Record<number, MeasureMarking>;
   measureNumbering?: MeasureNumberingOptions;
   layoutConfig?: PageLayoutConfig;
+  textConfig?: ScoreTextConfig;
 }
 
 export const GrandStaffCanvas: React.FC<Props> = ({
@@ -62,6 +80,22 @@ export const GrandStaffCanvas: React.FC<Props> = ({
     headerText: '',
     showPageNumbers: true,
     scalePct: 100,
+  },
+  textConfig = {
+    title: '',
+    subtitle: '',
+    composer: '',
+    lyricist: '',
+    systemText: '',
+    staffText: '',
+    tempoMarking: '',
+    rehearsalMark: '',
+    expressionText: '',
+    techniqueText: '',
+    lyricsByMeasure: {},
+    fontFamily: 'serif',
+    fontSizePx: 12,
+    textAlign: 'left',
   },
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -320,7 +354,7 @@ export const GrandStaffCanvas: React.FC<Props> = ({
         err instanceof Error ? err.message : String(err)
       );
     }
-  }, [score, width, showNoteLabels, highlightedEventIds, measureMarkings, measureNumbering, layoutConfig]);
+  }, [score, width, showNoteLabels, highlightedEventIds, measureMarkings, measureNumbering, layoutConfig, textConfig]);
 
   return (
     <div className="score-stage">
@@ -351,6 +385,81 @@ export const GrandStaffCanvas: React.FC<Props> = ({
         >
           <span>{layoutConfig.headerText}</span>
           {layoutConfig.showPageNumbers && <span>Page 1</span>}
+        </div>
+      )}
+      {(textConfig.title || textConfig.subtitle || textConfig.composer || textConfig.lyricist) && (
+        <div
+          style={{
+            textAlign: 'center',
+            marginBottom: '10px',
+            fontFamily:
+              textConfig.fontFamily === 'sans'
+                ? 'system-ui, sans-serif'
+                : textConfig.fontFamily === 'mono'
+                  ? 'ui-monospace, monospace'
+                  : 'Georgia, serif',
+          }}
+        >
+          {textConfig.title && (
+            <div style={{ fontSize: `${Math.max(16, textConfig.fontSizePx + 8)}px`, fontWeight: 700 }}>
+              {textConfig.title}
+            </div>
+          )}
+          {textConfig.subtitle && (
+            <div style={{ fontSize: `${Math.max(12, textConfig.fontSizePx + 1)}px`, fontStyle: 'italic', color: '#475569' }}>
+              {textConfig.subtitle}
+            </div>
+          )}
+          {(textConfig.composer || textConfig.lyricist) && (
+            <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: `${Math.max(10, textConfig.fontSizePx - 1)}px`, marginTop: '4px' }}>
+              <span>{textConfig.lyricist ? `Lyrics: ${textConfig.lyricist}` : ''}</span>
+              <span>{textConfig.composer}</span>
+            </div>
+          )}
+        </div>
+      )}
+      {(textConfig.tempoMarking || textConfig.rehearsalMark || textConfig.systemText || textConfig.staffText || textConfig.expressionText || textConfig.techniqueText || Object.values(textConfig.lyricsByMeasure || {}).some(Boolean)) && (
+        <div
+          className="score-a10-annotations"
+          style={{
+            display: 'flex',
+            flexWrap: 'wrap',
+            gap: '10px',
+            justifyContent:
+              textConfig.textAlign === 'center'
+                ? 'center'
+                : textConfig.textAlign === 'right'
+                  ? 'flex-end'
+                  : 'flex-start',
+            fontSize: `${textConfig.fontSizePx}px`,
+            fontFamily:
+              textConfig.fontFamily === 'sans'
+                ? 'system-ui, sans-serif'
+                : textConfig.fontFamily === 'mono'
+                  ? 'ui-monospace, monospace'
+                  : 'Georgia, serif',
+            marginBottom: '6px',
+            color: '#1e293b',
+          }}
+        >
+          {textConfig.tempoMarking && <strong>{textConfig.tempoMarking}</strong>}
+          {textConfig.rehearsalMark && (
+            <span style={{ border: '1px solid #334155', padding: '0 5px', fontWeight: 700 }}>
+              {textConfig.rehearsalMark}
+            </span>
+          )}
+          {textConfig.systemText && <span>[Sys] {textConfig.systemText}</span>}
+          {textConfig.staffText && <span>[Staff] {textConfig.staffText}</span>}
+          {textConfig.expressionText && <em style={{ fontStyle: 'italic' }}>{textConfig.expressionText}</em>}
+          {textConfig.techniqueText && <span>{textConfig.techniqueText}</span>}
+          {Object.entries(textConfig.lyricsByMeasure || {})
+            .filter(([, syl]) => syl && syl.trim().length > 0)
+            .sort(([a], [b]) => Number(a) - Number(b))
+            .map(([mIdx, syl]) => (
+              <span key={mIdx} style={{ color: '#334155' }}>
+                m.{Number(mIdx) + 1}: &ldquo;{syl}&rdquo;
+              </span>
+            ))}
         </div>
       )}
       {renderError && (

@@ -2,7 +2,7 @@ import * as Tone from 'tone';
 import React, { useState, useEffect, useRef } from 'react';
 import { Note, Chord } from 'tonal';
 import type { ScoreDocument, ScoreEvent } from './types/score';
-import { GrandStaffCanvas, type PageLayoutConfig } from './components/GrandStaffCanvas';
+import { GrandStaffCanvas, type PageLayoutConfig, type ScoreTextConfig } from './components/GrandStaffCanvas';
 import { audioEngine } from './engine/audioEngine';
 import { searchMotif, searchRhythm } from './engine/motifSearch';
 import { DevelopmentCenter } from './components/development/DevelopmentCenter';
@@ -314,6 +314,24 @@ const [activeStaff, setActiveStaff] = useState<number>(0);
     showPageNumbers: true,
     scalePct: 100,
   });
+  const [selectedLyricMeasure, setSelectedLyricMeasure] = useState<number>(0);
+  const [textConfig, setTextConfig] = useState<ScoreTextConfig>({
+    title: '',
+    subtitle: '',
+    composer: '',
+    lyricist: '',
+    systemText: '',
+    staffText: '',
+    tempoMarking: '',
+    rehearsalMark: '',
+    expressionText: '',
+    techniqueText: '',
+    lyricsByMeasure: {},
+    fontFamily: 'serif',
+    fontSizePx: 12,
+    textAlign: 'left',
+  });
+
   const optimizeLayout = () => {
     setLayoutConfig((prev) => ({
       ...prev,
@@ -4005,6 +4023,135 @@ const handleRhythmSearch = () => {
         </label>
         <button type="button" onClick={optimizeLayout}>Optimise Layout</button>
       </div>
+      <div className="no-print" style={{ display: 'flex', gap: '8px', marginBottom: '10px', flexWrap: 'wrap', alignItems: 'center', padding: '8px 10px', background: '#f8fafc', border: '1px solid #cbd5e1', borderRadius: '8px', fontSize: '12px' }}>
+        <strong>A10 Text, Lyrics & Expression:</strong>
+        <input
+          type="text"
+          placeholder="Score title..."
+          value={textConfig.title}
+          onChange={(e) => setTextConfig((p) => ({ ...p, title: e.target.value }))}
+          style={{ width: '130px', padding: '2px 6px' }}
+        />
+        <input
+          type="text"
+          placeholder="Subtitle..."
+          value={textConfig.subtitle}
+          onChange={(e) => setTextConfig((p) => ({ ...p, subtitle: e.target.value }))}
+          style={{ width: '115px', padding: '2px 6px' }}
+        />
+        <input
+          type="text"
+          placeholder="Composer..."
+          value={textConfig.composer}
+          onChange={(e) => setTextConfig((p) => ({ ...p, composer: e.target.value }))}
+          style={{ width: '115px', padding: '2px 6px' }}
+        />
+        <input
+          type="text"
+          placeholder="Lyricist..."
+          value={textConfig.lyricist}
+          onChange={(e) => setTextConfig((p) => ({ ...p, lyricist: e.target.value }))}
+          style={{ width: '105px', padding: '2px 6px' }}
+        />
+        <input
+          type="text"
+          placeholder="Tempo (e.g. Allegro ♩=120)..."
+          value={textConfig.tempoMarking}
+          onChange={(e) => setTextConfig((p) => ({ ...p, tempoMarking: e.target.value }))}
+          style={{ width: '140px', padding: '2px 6px' }}
+        />
+        <input
+          type="text"
+          placeholder="Rehearsal (A, B...)..."
+          value={textConfig.rehearsalMark}
+          onChange={(e) => setTextConfig((p) => ({ ...p, rehearsalMark: e.target.value }))}
+          style={{ width: '110px', padding: '2px 6px' }}
+        />
+        <input
+          type="text"
+          placeholder="System text..."
+          value={textConfig.systemText}
+          onChange={(e) => setTextConfig((p) => ({ ...p, systemText: e.target.value }))}
+          style={{ width: '110px', padding: '2px 6px' }}
+        />
+        <input
+          type="text"
+          placeholder="Staff text..."
+          value={textConfig.staffText}
+          onChange={(e) => setTextConfig((p) => ({ ...p, staffText: e.target.value }))}
+          style={{ width: '105px', padding: '2px 6px' }}
+        />
+        <input
+          type="text"
+          placeholder="Expression (espressivo)..."
+          value={textConfig.expressionText}
+          onChange={(e) => setTextConfig((p) => ({ ...p, expressionText: e.target.value }))}
+          style={{ width: '125px', padding: '2px 6px' }}
+        />
+        <input
+          type="text"
+          placeholder="Technique (una corda)..."
+          value={textConfig.techniqueText}
+          onChange={(e) => setTextConfig((p) => ({ ...p, techniqueText: e.target.value }))}
+          style={{ width: '125px', padding: '2px 6px' }}
+        />
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          Bar
+          <input
+            type="number"
+            min={1}
+            value={selectedLyricMeasure + 1}
+            onChange={(e) => setSelectedLyricMeasure(Math.max(0, (Number(e.target.value) || 1) - 1))}
+            style={{ width: '48px' }}
+          />
+        </label>
+        <input
+          type="text"
+          placeholder="Lyric syllable..."
+          value={textConfig.lyricsByMeasure[selectedLyricMeasure] ?? ''}
+          onChange={(e) => {
+            const val = e.target.value;
+            setTextConfig((p) => ({
+              ...p,
+              lyricsByMeasure: { ...p.lyricsByMeasure, [selectedLyricMeasure]: val },
+            }));
+          }}
+          style={{ width: '120px', padding: '2px 6px' }}
+        />
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          Font
+          <select
+            value={textConfig.fontFamily}
+            onChange={(e) => setTextConfig((p) => ({ ...p, fontFamily: e.target.value as ScoreTextConfig['fontFamily'] }))}
+          >
+            <option value="serif">Serif</option>
+            <option value="sans">Sans</option>
+            <option value="mono">Mono</option>
+          </select>
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          Size
+          <input
+            type="number"
+            min={9}
+            max={24}
+            value={textConfig.fontSizePx}
+            onChange={(e) => setTextConfig((p) => ({ ...p, fontSizePx: Number(e.target.value) || 12 }))}
+            style={{ width: '48px' }}
+          />
+        </label>
+        <label style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+          Align
+          <select
+            value={textConfig.textAlign}
+            onChange={(e) => setTextConfig((p) => ({ ...p, textAlign: e.target.value as ScoreTextConfig['textAlign'] }))}
+          >
+            <option value="left">Left</option>
+            <option value="center">Center</option>
+            <option value="right">Right</option>
+          </select>
+        </label>
+      </div>
         <GrandStaffCanvas
           score={score}
           width={containerWidth}
@@ -4015,6 +4162,7 @@ const handleRhythmSearch = () => {
           ]}
           measureMarkings={measureMarkings}
           layoutConfig={layoutConfig}
+          textConfig={textConfig}
         />
 
       <div style={{ marginTop: '14px', background: '#f3f4f6', padding: '12px', borderRadius: '12px' }}>
