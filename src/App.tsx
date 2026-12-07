@@ -3002,6 +3002,9 @@ const playbackTimersRef = useRef<number[]>([]);
   const safeMetronomeGain = Math.max(0, Math.min(100, Math.round(metronomeVolumePct))) / 100;
   const safeDownbeatAccentGain = Math.max(0, Math.min(100, Math.round(downbeatAccentPct))) / 100;
 
+  const [playbackVelocityPct, setPlaybackVelocityPct] = useState<number>(80);
+  const safeVelocityGain = Math.max(0.1, Math.min(1, Math.round(playbackVelocityPct) / 100));
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -3893,6 +3896,33 @@ const handleRhythmSearch = () => {
                   onChange={(e) => setDownbeatAccentPct(Number(e.target.value))}
                 />
               </label>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Dynamics / Velocity (A13):</span>
+              <label>
+                Velocity {Math.round(safeVelocityGain * 100)}%:{' '}
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  value={Math.round(safeVelocityGain * 100)}
+                  onChange={(e) => setPlaybackVelocityPct(Number(e.target.value))}
+                />
+              </label>
+              {[
+                { label: 'pp (35%)', value: 35 },
+                { label: 'mp (60%)', value: 60 },
+                { label: 'mf (80%)', value: 80 },
+                { label: 'ff (100%)', value: 100 },
+              ].map((preset) => (
+                <button
+                  key={preset.label}
+                  type="button"
+                  onClick={() => setPlaybackVelocityPct(preset.value)}
+                >
+                  {preset.label}
+                </button>
+              ))}
             </div>
           </span>
         </div>
