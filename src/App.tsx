@@ -3057,6 +3057,81 @@ const playbackTimersRef = useRef<number[]>([]);
   const effectiveMasterGainPct = masterMute ? 0 : safeMasterGainPct;
   const safeMasterGain = effectiveMasterGainPct / 100;
 
+  type A13AudioSnapshot = {
+    muteTrebleVoice: boolean;
+    soloTrebleVoice: boolean;
+    muteBassVoice: boolean;
+    soloBassVoice: boolean;
+    transposeSemitones: number;
+    stereoPanPct: number;
+    stereoWidthPct: number;
+    reverbMixPct: number;
+    roomSizePct: number;
+    toneFilterPct: number;
+    filterCutoffPct: number;
+    compressorAmountPct: number;
+    limiterCeilingPct: number;
+    masterGainPct: number;
+    masterMute: boolean;
+  };
+  const [savedAudioSnapshot, setSavedAudioSnapshot] = useState<A13AudioSnapshot | null>(null);
+
+  const captureA13AudioSnapshot = (): A13AudioSnapshot => ({
+    muteTrebleVoice,
+    soloTrebleVoice,
+    muteBassVoice,
+    soloBassVoice,
+    transposeSemitones: safeTransposeSemitones,
+    stereoPanPct: safeStereoPanPct,
+    stereoWidthPct: safeStereoWidthPct,
+    reverbMixPct: safeReverbMixPct,
+    roomSizePct: safeRoomSizePct,
+    toneFilterPct: safeToneFilterPct,
+    filterCutoffPct: safeFilterCutoffPct,
+    compressorAmountPct: safeCompressorAmountPct,
+    limiterCeilingPct: safeLimiterCeilingPct,
+    masterGainPct: safeMasterGainPct,
+    masterMute,
+  });
+
+  const applyA13AudioSnapshot = (snap: A13AudioSnapshot) => {
+    setMuteTrebleVoice(snap.muteTrebleVoice);
+    setSoloTrebleVoice(snap.soloTrebleVoice);
+    setMuteBassVoice(snap.muteBassVoice);
+    setSoloBassVoice(snap.soloBassVoice);
+    setTransposeSemitones(snap.transposeSemitones);
+    setStereoPanPct(snap.stereoPanPct);
+    setStereoWidthPct(snap.stereoWidthPct);
+    setReverbMixPct(snap.reverbMixPct);
+    setRoomSizePct(snap.roomSizePct);
+    setToneFilterPct(snap.toneFilterPct);
+    setFilterCutoffPct(snap.filterCutoffPct);
+    setCompressorAmountPct(snap.compressorAmountPct);
+    setLimiterCeilingPct(snap.limiterCeilingPct);
+    setMasterGainPct(snap.masterGainPct);
+    setMasterMute(snap.masterMute);
+  };
+
+  const resetAllA13Audio = () => {
+    applyA13AudioSnapshot({
+      muteTrebleVoice: false,
+      soloTrebleVoice: false,
+      muteBassVoice: false,
+      soloBassVoice: false,
+      transposeSemitones: 0,
+      stereoPanPct: 0,
+      stereoWidthPct: 100,
+      reverbMixPct: 20,
+      roomSizePct: 45,
+      toneFilterPct: 0,
+      filterCutoffPct: 70,
+      compressorAmountPct: 30,
+      limiterCeilingPct: 92,
+      masterGainPct: 100,
+      masterMute: false,
+    });
+  };
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -4320,6 +4395,42 @@ const handleRhythmSearch = () => {
               >
                 Boost 125%
               </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Audio Snapshot / Reset (A13):</span>
+              <button
+                type="button"
+                onClick={() => setSavedAudioSnapshot(captureA13AudioSnapshot())}
+              >
+                Save Snapshot
+              </button>
+              <button
+                type="button"
+                disabled={!savedAudioSnapshot}
+                onClick={() => {
+                  if (savedAudioSnapshot) {
+                    applyA13AudioSnapshot(savedAudioSnapshot);
+                  }
+                }}
+              >
+                Restore Snapshot
+              </button>
+              <button
+                type="button"
+                disabled={!savedAudioSnapshot}
+                onClick={() => setSavedAudioSnapshot(null)}
+              >
+                Clear Snapshot
+              </button>
+              <button
+                type="button"
+                onClick={resetAllA13Audio}
+              >
+                Reset All A13 Audio
+              </button>
+              <span>
+                Snapshot: {savedAudioSnapshot ? `Saved (${savedAudioSnapshot.masterMute ? 'Muted' : `${savedAudioSnapshot.masterGainPct}%`}, ${savedAudioSnapshot.transposeSemitones >= 0 ? `+${savedAudioSnapshot.transposeSemitones}` : savedAudioSnapshot.transposeSemitones} st)` : 'None'}
+              </span>
             </div>
           </span>
         </div>
