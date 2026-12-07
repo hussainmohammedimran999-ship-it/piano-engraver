@@ -3044,6 +3044,13 @@ const playbackTimersRef = useRef<number[]>([]);
   const safeToneFilter = safeToneFilterPct / 100;
   const safeFilterCutoff = safeFilterCutoffPct / 100;
 
+  const [compressorAmountPct, setCompressorAmountPct] = useState<number>(30);
+  const [limiterCeilingPct, setLimiterCeilingPct] = useState<number>(92);
+  const safeCompressorAmountPct = Math.max(0, Math.min(100, Math.round(compressorAmountPct)));
+  const safeLimiterCeilingPct = Math.max(50, Math.min(100, Math.round(limiterCeilingPct)));
+  const safeCompressorAmount = safeCompressorAmountPct / 100;
+  const safeLimiterCeiling = safeLimiterCeilingPct / 100;
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -4215,6 +4222,56 @@ const handleRhythmSearch = () => {
                 }}
               >
                 Bright
+              </button>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Compressor / Limiter (A13):</span>
+              <label>
+                Compression {safeCompressorAmountPct}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  value={safeCompressorAmountPct}
+                  onChange={(e) => setCompressorAmountPct(Number(e.target.value))}
+                />
+              </label>
+              <label>
+                Limiter Ceiling {safeLimiterCeilingPct}% ({safeLimiterCeiling.toFixed(2)}x):{' '}
+                <input
+                  type="range"
+                  min={50}
+                  max={100}
+                  value={safeLimiterCeilingPct}
+                  onChange={(e) => setLimiterCeilingPct(Number(e.target.value))}
+                />
+              </label>
+              <button
+                type="button"
+                onClick={() => {
+                  setCompressorAmountPct(0);
+                  setLimiterCeilingPct(100);
+                }}
+              >
+                Bypass
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCompressorAmountPct(35);
+                  setLimiterCeilingPct(90);
+                }}
+              >
+                Gentle Bus
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setCompressorAmountPct(85);
+                  setLimiterCeilingPct(75);
+                }}
+              >
+                Brickwall Limiter
               </button>
             </div>
           </span>
