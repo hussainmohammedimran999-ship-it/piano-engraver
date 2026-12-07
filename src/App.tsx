@@ -2675,6 +2675,66 @@ const playbackTimersRef = useRef<number[]>([]);
     transpositionPresets[0];
   const orchestrationSummary = `${arrangementSummary} · ${activeTransposition.label} · ${orchestrationNote}`;
 
+  const compositionTemplates = [
+    {
+      id: "freeform",
+      label: "Freeform Score",
+      comboId: null,
+      voiceMode: null,
+      transpositionId: null,
+      orchNote: null,
+      workflow: "Custom ensemble & voicing workflow",
+    },
+    {
+      id: "sonata-duo",
+      label: "Sonata Duo Sketch",
+      comboId: "piano-violin",
+      voiceMode: "smooth",
+      transpositionId: "concert",
+      orchNote: "Solo melody + piano accompaniment",
+      workflow: "Draft thematic phrase -> shape accompaniment voice leading",
+    },
+    {
+      id: "chorale-quartet",
+      label: "Four-Part Chorale",
+      comboId: "string-quartet",
+      voiceMode: "close",
+      transpositionId: "concert",
+      orchNote: "SATB-style balanced quartet texture",
+      workflow: "Block harmonic progression -> refine smooth voice motion",
+    },
+    {
+      id: "wind-color-study",
+      label: "Transposing Wind Color",
+      comboId: "piano-trio",
+      voiceMode: "open",
+      transpositionId: "bb-up2",
+      orchNote: "Highlighted solo color line",
+      workflow: "Set transposing key -> balance register spacing",
+    },
+  ] as const;
+  const [compositionTemplate, setCompositionTemplate] = useState<string>("freeform");
+  const activeTemplate =
+    compositionTemplates.find((t) => t.id === compositionTemplate) ??
+    compositionTemplates[0];
+  const applyCompositionTemplate = (templateId: string) => {
+    setCompositionTemplate(templateId);
+    const tpl = compositionTemplates.find((t) => t.id === templateId);
+    if (!tpl) return;
+    if (tpl.comboId) {
+      setSelectedComboId(tpl.comboId);
+    }
+    if (tpl.voiceMode) {
+      setVoiceLeadingMode(tpl.voiceMode);
+    }
+    if (tpl.transpositionId) {
+      setTranspositionMode(tpl.transpositionId);
+    }
+    if (tpl.orchNote) {
+      setOrchestrationNote(tpl.orchNote);
+    }
+  };
+
   const formatChordWithInversion = (pitches: string[]): string => {
     if (pitches.length < 2) return pitches[0] ?? '';
     const detected = Chord.detect(pitches);
@@ -3330,6 +3390,20 @@ const handleRhythmSearch = () => {
                 onChange={(e) => setOrchestrationNote(e.target.value)}
               />
               <span>{activeTransposition.note}</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Template (A12.5):</span>
+              <select
+                value={compositionTemplate}
+                onChange={(e) => applyCompositionTemplate(e.target.value)}
+              >
+                {compositionTemplates.map((tpl) => (
+                  <option key={tpl.id} value={tpl.id}>
+                    {tpl.label}
+                  </option>
+                ))}
+              </select>
+              <span>{activeTemplate.workflow}</span>
             </div>
           </span>
         </div>
@@ -4410,7 +4484,7 @@ const handleRhythmSearch = () => {
           measureMarkings={measureMarkings}
           layoutConfig={layoutConfig}
           textConfig={textConfig}
-         activeEnsemblePart={activePart} ensembleParts={activeCombo.instruments} voiceLeadingMode={voiceLeadingMode} transpositionMode={transpositionMode} orchestrationNote={orchestrationNote}/>
+         activeEnsemblePart={activePart} ensembleParts={activeCombo.instruments} voiceLeadingMode={voiceLeadingMode} transpositionMode={transpositionMode} orchestrationNote={orchestrationNote} compositionTemplate={compositionTemplate}/>
 
       <div style={{ marginTop: '14px', background: '#f3f4f6', padding: '12px', borderRadius: '12px' }}>
         <div style={{ display: 'flex', gap: '8px', marginBottom: '10px' }}>

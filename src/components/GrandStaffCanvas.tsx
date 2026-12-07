@@ -121,6 +121,8 @@ export const GrandStaffCanvas: React.FC<Props> = ({
 
   transpositionMode = "concert",
   orchestrationNote = "",
+
+  compositionTemplate = "freeform",
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
