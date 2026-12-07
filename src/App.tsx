@@ -2,9 +2,14 @@ import * as Tone from 'tone';
 import { A13PlaybackPanel } from './A13PlaybackPanel';
 import {
   DEFAULT_A13_PLAYBACK_CONFIG,
+  applyA13NotePitch,
+  applyA13NoteVelocity,
+  computeA13EffectiveBpm,
   computeA13EffectivePlayback,
   normalizeA13Config,
+  shouldPlayA13Voice,
 } from './a13PlaybackEngine';
+import type { A13VoiceRole } from './a13PlaybackEngine';
 import type { A13PlaybackConfig } from './a13PlaybackEngine';
 import React, { useState, useEffect, useRef } from 'react';
 import { Note, Chord } from 'tonal';
@@ -3668,6 +3673,82 @@ const playbackTimersRef = useRef<number[]>([]);
   useEffect(() => {
     a13PlaybackConfigRef.current = normalizeA13Config(a13Config);
   }, [a13Config]);
+
+  interface A13AudioBusNodes {
+    ctx: AudioContext;
+    masterGain: GainNode;
+    stereoPan?: StereoPannerNode | null;
+    toneFilter: BiquadFilterNode;
+    reverbSendGain?: GainNode | null;
+  }
+
+  const a13AudioBusRef = useRef<A13AudioBusNodes | null>(null);
+
+  useEffect(() => {
+    const bus = a13AudioBusRef.current;
+    if (!bus) return;
+
+    const now = bus.ctx.currentTime;
+    const smoothingSec = 0.015;
+
+    bus.masterGain.gain.setTargetAtTime(a13EffectivePlayback.masterGainLinear, now, smoothingSec);
+    bus.toneFilter.type = 'lowpass';
+    bus.toneFilter.frequency.setTargetAtTime(a13EffectivePlayback.toneCutoffHz, now, smoothingSec);
+
+    if (bus.reverbSendGain) {
+      bus.reverbSendGain.gain.setTargetAtTime(a13EffectivePlayback.reverbSend, now, smoothingSec);
+    }
+
+    if (bus.stereoPan) {
+      bus.stereoPan.pan.setTargetAtTime(a13EffectivePlayback.panValue, now, smoothingSec);
+    }
+  }, [a13EffectivePlayback]);
+
+  const schedulePianoNote = (params: {
+    baseBpm: number;
+    midiNote: number;
+    velocity: number;
+    durationSec: number;
+    startTimeSec: number;
+    role: A13VoiceRole;
+    triggerNote: (args: {
+      midi: number;
+      velocity: number;
+      startTime: number;
+      duration: number;
+      damperMode: 'auto' | 'always-on' | 'dry';
+      maxVoices: number;
+    }) => void;
+  }) => {
+    const cfg = a13PlaybackConfigRef.current;
+    const eff = computeA13EffectivePlayback(cfg);
+
+    if (!shouldPlayA13Voice(eff.voiceFocusMode, params.role)) {
+      return;
+    }
+
+    const effectiveBpm = computeA13EffectiveBpm(params.baseBpm, cfg.tempoScalePct);
+    const beatScale = params.baseBpm > 0 ? effectiveBpm / params.baseBpm : 1;
+    const jitterOffset =
+      eff.humanizeSeconds > 0
+        ? (Math.random() * 2 - 1) * eff.humanizeSeconds
+        : 0;
+
+    const startTime = Math.max(0, params.startTimeSec / beatScale + jitterOffset);
+    const duration = Math.max(0.02, (params.durationSec / beatScale) * eff.gateMultiplier);
+    const midi = applyA13NotePitch(params.midiNote, eff.transposeSemitones);
+    const velocity = applyA13NoteVelocity(params.velocity, cfg);
+
+    params.triggerNote({
+      midi,
+      velocity,
+      startTime,
+      duration,
+      damperMode: eff.damperPedalMode,
+      maxVoices: eff.maxVoices,
+    });
+  };
+
 
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
