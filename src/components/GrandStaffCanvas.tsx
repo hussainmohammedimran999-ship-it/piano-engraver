@@ -67,6 +67,8 @@ export const GrandStaffCanvas: React.FC<Props> = ({
   const containerRef = useRef<HTMLDivElement>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
 
+  const pad = Math.max(12, Math.min(64, layoutConfig.marginPx || 24));
+
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
@@ -78,7 +80,6 @@ export const GrandStaffCanvas: React.FC<Props> = ({
       const measures = score.parts[0]?.measures ?? [];
 
       const scale = Math.max(0.6, Math.min(1.5, (layoutConfig.scalePct || 100) / 100));
-      const pad = Math.max(12, Math.min(64, layoutConfig.marginPx || 24));
       const staffGap = Math.max(80, Math.min(170, layoutConfig.staffGapPx || 110));
       const rowStride = staffGap + Math.max(90, Math.min(220, layoutConfig.systemGapPx || 120));
       const canvasWidth = Math.max(320, (width - pad * 2) * scale);
