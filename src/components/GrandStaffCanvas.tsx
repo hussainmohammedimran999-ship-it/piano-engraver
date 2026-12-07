@@ -1,13 +1,33 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Renderer, Stave, StaveConnector, Voice, Formatter } from 'vexflow';
+import { Renderer, Stave, StaveConnector, Voice, Formatter, Barline } from 'vexflow';
 import type { ScoreDocument } from '../types/score';
 import { eventToStaveNote } from '../engine/vexConverter';
+
+export interface MeasureMarking {
+  dynamic?: string;
+  pedal?: boolean;
+  expression?: string;
+  pianoMarking?: string;
+  repeat?: string;
+  ending?: string;
+  navigation?: string;
+  placementOffset?: number;
+  barline?: 'single' | 'double' | 'final' | 'dashed';
+}
+
+export interface MeasureNumberingOptions {
+  show?: boolean;
+  interval?: number;
+  startOffset?: number;
+}
 
 interface Props {
   score: ScoreDocument;
   width: number;
   showNoteLabels?: boolean;
   highlightedEventIds?: string[];
+  measureMarkings?: Record<number, MeasureMarking>;
+  measureNumbering?: MeasureNumberingOptions;
 }
 
 export const GrandStaffCanvas: React.FC<Props> = ({
@@ -15,6 +35,8 @@ export const GrandStaffCanvas: React.FC<Props> = ({
   width,
   showNoteLabels = true,
   highlightedEventIds = [],
+  measureMarkings = {},
+  measureNumbering = { show: true, interval: 1, startOffset: 0 },
 }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const [renderError, setRenderError] = useState<string | null>(null);
@@ -44,12 +66,20 @@ export const GrandStaffCanvas: React.FC<Props> = ({
       const labelEntries: Array<string | null> = [];
       const highlightedEntries: boolean[] = [];
 
+      const barlineMap: Record<string, unknown> = {
+        single: Barline.type.SINGLE,
+        double: Barline.type.DOUBLE,
+        final: Barline.type.END,
+        dashed: Barline.type.DASHED,
+      };
+
       measures.forEach((measure, index) => {
         const col = index % cols;
         const row = Math.floor(index / cols);
 
         const staveX = 20 + col * measureWidth;
         const staveY = 30 + row * 230;
+        const marking = measureMarkings[index] ?? {};
 
         const trebleStave = new Stave(staveX, staveY, staveWidth);
         trebleStave
@@ -57,6 +87,17 @@ export const GrandStaffCanvas: React.FC<Props> = ({
           .addTimeSignature(
             `${measure.timeSignature.beats}/${measure.timeSignature.beatType}`
           );
+
+        if (marking.repeat === 'start') {
+          trebleStave.setBegBarType(Barline.type.REPEAT_BEGIN);
+        }
+        if (marking.repeat === 'end') {
+          trebleStave.setEndBarType(Barline.type.REPEAT_END);
+        } else if (marking.barline && barlineMap[marking.barline]) {
+          trebleStave.setEndBarType(barlineMap[marking.barline] as never);
+        } else if (index === measures.length - 1) {
+          trebleStave.setEndBarType(Barline.type.END);
+        }
         trebleStave.setContext(context).draw();
 
         const bassStave = new Stave(staveX, staveY + 110, staveWidth);
@@ -65,6 +106,17 @@ export const GrandStaffCanvas: React.FC<Props> = ({
           .addTimeSignature(
             `${measure.timeSignature.beats}/${measure.timeSignature.beatType}`
           );
+
+        if (marking.repeat === 'start') {
+          bassStave.setBegBarType(Barline.type.REPEAT_BEGIN);
+        }
+        if (marking.repeat === 'end') {
+          bassStave.setEndBarType(Barline.type.REPEAT_END);
+        } else if (marking.barline && barlineMap[marking.barline]) {
+          bassStave.setEndBarType(barlineMap[marking.barline] as never);
+        } else if (index === measures.length - 1) {
+          bassStave.setEndBarType(Barline.type.END);
+        }
         bassStave.setContext(context).draw();
 
         const connectorType = (
@@ -93,25 +145,43 @@ export const GrandStaffCanvas: React.FC<Props> = ({
           .filter((e) => e.staffIndex === 1)
           .sort((a, b) => a.startTick - b.startTick);
 
+        const voicesToFormat: Voice[] = [];
+        let trebleVoice: Voice | null = null;
+        let bassVoice: Voice | null = null;
+
         if (trebleEvents.length > 0) {
           const trebleNotes = trebleEvents.map((e) =>
             eventToStaveNote(e, 'treble')
           );
-
-          const trebleVoice = new Voice({
+          trebleVoice = new Voice({
             numBeats: measure.timeSignature.beats,
             beat_value: measure.timeSignature.beatType,
           }).setStrict(false);
-
           trebleVoice.addTickables(trebleNotes);
-
-          new Formatter()
-            .joinVoices([trebleVoice])
-            .format([trebleVoice], staveWidth - 75);
-
-          trebleVoice.draw(context, trebleStave);
+          voicesToFormat.push(trebleVoice);
         }
 
+        if (bassEvents.length > 0) {
+          const bassNotes = bassEvents.map((e) =>
+            eventToStaveNote(e, 'bass')
+          );
+          bassVoice = new Voice({
+            num_beats: measure.timeSignature.beats,
+            beat_value: measure.timeSignature.beatType,
+          }).setStrict(false);
+          bassVoice.addTickables(bassNotes);
+          voicesToFormat.push(bassVoice);
+        }
+
+        if (voicesToFormat.length > 0) {
+          new Formatter()
+            .joinVoices(voicesToFormat)
+            .format(voicesToFormat, Math.max(80, staveWidth - 85));
+        }
+
+        if (trebleVoice) {
+          trebleVoice.draw(context, trebleStave);
+        }
         trebleEvents.forEach((event) => {
           labelEntries.push(
             event.isRest || !event.notes?.length
@@ -121,25 +191,9 @@ export const GrandStaffCanvas: React.FC<Props> = ({
           highlightedEntries.push(highlightedEventIds.includes(event.id));
         });
 
-        if (bassEvents.length > 0) {
-          const bassNotes = bassEvents.map((e) =>
-            eventToStaveNote(e, 'bass')
-          );
-
-          const bassVoice = new Voice({
-            num_beats: measure.timeSignature.beats,
-            beat_value: measure.timeSignature.beatType,
-          }).setStrict(false);
-
-          bassVoice.addTickables(bassNotes);
-
-          new Formatter()
-            .joinVoices([bassVoice])
-            .format([bassVoice], staveWidth - 75);
-
+        if (bassVoice) {
           bassVoice.draw(context, bassStave);
         }
-
         bassEvents.forEach((event) => {
           labelEntries.push(
             event.isRest || !event.notes?.length
@@ -153,22 +207,44 @@ export const GrandStaffCanvas: React.FC<Props> = ({
       const svg = container.querySelector('svg');
 
       if (svg) {
+        const showNumbers = measureNumbering.show !== false;
+        const interval = Math.max(1, measureNumbering.interval ?? 1);
+        const offset = measureNumbering.startOffset ?? 0;
+
         measures.forEach((_, index) => {
           const col = index % cols;
           const row = Math.floor(index / cols);
+          const displayNum = index + 1 + offset;
+          const marking = measureMarkings[index] ?? {};
 
-          const number = document.createElementNS(
-            'http://www.w3.org/2000/svg',
-            'text'
-          );
+          if (showNumbers && (index === 0 || displayNum % interval === 0)) {
+            const number = document.createElementNS(
+              'http://www.w3.org/2000/svg',
+              'text'
+            );
 
-          number.setAttribute('x', String(20 + col * measureWidth + 5));
-          number.setAttribute('y', String(30 + row * 230 + 20));
-          number.setAttribute('font-size', '11');
-          number.setAttribute('fill', '#64748b');
-          number.textContent = String(index + 1);
+            number.setAttribute('x', String(20 + col * measureWidth + 5));
+            number.setAttribute('y', String(30 + row * 230 + 16));
+            number.setAttribute('font-size', '11');
+            number.setAttribute('fill', '#64748b');
+            number.textContent = String(displayNum);
 
-          svg.appendChild(number);
+            svg.appendChild(number);
+          }
+
+          if (marking.ending) {
+            const bracket = document.createElementNS(
+              'http://www.w3.org/2000/svg',
+              'text'
+            );
+            bracket.setAttribute('x', String(20 + col * measureWidth + 32));
+            bracket.setAttribute('y', String(30 + row * 230 + 16));
+            bracket.setAttribute('font-size', '11');
+            bracket.setAttribute('font-weight', '700');
+            bracket.setAttribute('fill', '#1e293b');
+            bracket.textContent = `${marking.ending}.`;
+            svg.appendChild(bracket);
+          }
         });
 
         if (showNoteLabels) {
@@ -207,7 +283,7 @@ export const GrandStaffCanvas: React.FC<Props> = ({
         err instanceof Error ? err.message : String(err)
       );
     }
-  }, [score, width, showNoteLabels, highlightedEventIds]);
+  }, [score, width, showNoteLabels, highlightedEventIds, measureMarkings, measureNumbering]);
 
   return (
     <div className="score-stage">

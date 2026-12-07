@@ -3894,6 +3894,7 @@ const handleRhythmSearch = () => {
             ...motifMatches.flatMap((match) => match.eventIds),
             ...rhythmMatches.flatMap((match) => match.eventIds),
           ]}
+          measureMarkings={measureMarkings}
         />
 
       <div style={{ marginTop: '14px', background: '#f3f4f6', padding: '12px', borderRadius: '12px' }}>
