@@ -8,6 +8,7 @@ import {
   computeA13EffectivePlayback,
   normalizeA13Config,
   shouldPlayA13Voice,
+  computeA13LoopTransportState,
 } from './a13PlaybackEngine';
 import type { A13VoiceRole } from './a13PlaybackEngine';
 import type { A13PlaybackConfig } from './a13PlaybackEngine';
@@ -6845,3 +6846,18 @@ const handleRhythmSearch = () => {
   );
 }
 
+
+
+  const a13LoopSnapshot = computeA13LoopTransportState({
+    measureLoopEnabled: a13Config.measureLoopEnabled,
+    loopStartMeasure: a13Config.loopStartMeasure,
+    loopEndMeasure: a13Config.loopEndMeasure,
+    loopCountInEnabled: a13Config.loopCountInEnabled,
+    returnToLoopStartOnStop: a13Config.returnToLoopStartOnStop,
+    targetLoopCycles: a13Config.targetLoopCycles,
+    currentMeasure: a13Config.loopStartMeasure,
+    completedCycles: 0,
+    inCountIn: a13Config.loopCountInEnabled,
+    isPlaying: false,
+  });
+  void a13LoopSnapshot;

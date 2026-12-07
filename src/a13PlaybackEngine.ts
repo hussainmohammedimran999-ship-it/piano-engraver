@@ -178,3 +178,77 @@ export function computeA13EffectiveBpm(baseBpm: number, tempoScalePct: number): 
   const scaled = baseBpm * (norm.tempoScalePct / 100);
   return Math.max(20, Math.min(360, Math.round(scaled * 10) / 10));
 }
+
+export interface A13LoopTransportInput {
+  measureLoopEnabled: boolean;
+  loopStartMeasure: number;
+  loopEndMeasure: number;
+  loopCountInEnabled: boolean;
+  returnToLoopStartOnStop: boolean;
+  targetLoopCycles: number;
+  currentMeasure: number;
+  completedCycles: number;
+  inCountIn: boolean;
+  isPlaying: boolean;
+}
+
+export interface A13LoopTransportState {
+  startMeasure: number;
+  endMeasure: number;
+  shouldCountIn: boolean;
+  nextMeasure: number;
+  nextCompletedCycles: number;
+  reachedCycleLimit: boolean;
+  stopTargetMeasure: number | null;
+}
+
+export function computeA13LoopTransportState(
+  input: A13LoopTransportInput,
+): A13LoopTransportState {
+  const startMeasure = Math.max(1, Math.floor(input.loopStartMeasure));
+  const endMeasure = Math.max(startMeasure, Math.floor(input.loopEndMeasure));
+  const shouldCountIn = Boolean(input.measureLoopEnabled && input.loopCountInEnabled);
+  const hasCycleLimit = Number.isFinite(input.targetLoopCycles) && input.targetLoopCycles > 0;
+  const maxCycles = hasCycleLimit ? Math.floor(input.targetLoopCycles) : Infinity;
+
+  if (!input.measureLoopEnabled) {
+    return {
+      startMeasure,
+      endMeasure,
+      shouldCountIn: false,
+      nextMeasure: input.currentMeasure + 1,
+      nextCompletedCycles: input.completedCycles,
+      reachedCycleLimit: false,
+      stopTargetMeasure: null,
+    };
+  }
+
+  if (input.inCountIn && input.loopCountInEnabled) {
+    return {
+      startMeasure,
+      endMeasure,
+      shouldCountIn: true,
+      nextMeasure: startMeasure,
+      nextCompletedCycles: input.completedCycles,
+      reachedCycleLimit: false,
+      stopTargetMeasure: input.returnToLoopStartOnStop ? startMeasure : null,
+    };
+  }
+
+  const wrappedToStart = input.currentMeasure >= endMeasure;
+  const nextCompletedCycles = wrappedToStart
+    ? input.completedCycles + 1
+    : input.completedCycles;
+  const reachedCycleLimit = hasCycleLimit && nextCompletedCycles >= maxCycles;
+  const nextMeasure = wrappedToStart ? startMeasure : input.currentMeasure + 1;
+
+  return {
+    startMeasure,
+    endMeasure,
+    shouldCountIn,
+    nextMeasure,
+    nextCompletedCycles,
+    reachedCycleLimit,
+    stopTargetMeasure: input.returnToLoopStartOnStop ? startMeasure : null,
+  };
+}
