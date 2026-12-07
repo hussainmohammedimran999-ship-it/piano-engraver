@@ -3691,6 +3691,42 @@ const playbackTimersRef = useRef<number[]>([]);
 
   const a13OutputBusReadout = `Gain:${safeA13MasterGainPct}% | Pan:${panLabel} | Voices:${safeA13MaxVoices} | LoopCI:${a13LoopCountInEnabled ? 'ON' : 'OFF'}`;
 
+  const [a13ReverbMixPct, setA13ReverbMixPct] = useState<number>(20);
+  const [a13ToneCutoffPct, setA13ToneCutoffPct] = useState<number>(80);
+  const [a13TargetLoopCycles, setA13TargetLoopCycles] = useState<number>(0);
+  const [a13DspStatus, setA13DspStatus] = useState<string>('DSP Bus Ready');
+
+  const safeA13ReverbMixPct = Math.max(0, Math.min(100, Math.round(a13ReverbMixPct)));
+  const safeA13ToneCutoffPct = Math.max(10, Math.min(100, Math.round(a13ToneCutoffPct)));
+  const safeA13TargetLoopCycles = Math.max(0, Math.min(16, Math.round(a13TargetLoopCycles)));
+
+  const resetAllA13PlaybackEngine = () => {
+    setA13TransposeSemitones(0);
+    setA13VelocityScalePct(100);
+    setA13CountInBars(0);
+    setA13GateScalePct(100);
+    setA13MetronomeGainPct(70);
+    setA13DownbeatAccentEnabled(true);
+    setA13HeadroomDb(0);
+    setA13MeasureLoopCycles(0);
+    setA13TempoScalePct(100);
+    setA13VoiceFocusMode('all');
+    setA13LeadInClickEnabled(true);
+    setA13HumanizeMs(0);
+    setA13DamperPedalMode('auto');
+    setA13ReturnToLoopStartOnStop(true);
+    setA13MasterGainPct(100);
+    setA13StereoPanPct(0);
+    setA13MaxVoices(64);
+    setA13LoopCountInEnabled(false);
+    setA13ReverbMixPct(20);
+    setA13ToneCutoffPct(80);
+    setA13TargetLoopCycles(0);
+    setA13DspStatus('Full A13 playback engine reset to defaults');
+  };
+
+  const a13DspTelemetry = `Rev:${safeA13ReverbMixPct}% | Tone:${safeA13ToneCutoffPct}% | TargetCycles:${safeA13TargetLoopCycles === 0 ? 'Inf' : safeA13TargetLoopCycles} | Gain:${safeA13MasterGainPct}%`;
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -5863,6 +5899,59 @@ const handleRhythmSearch = () => {
               </button>
               <span>{a13OutputBusReadout}</span>
               <span>({a13OutputBusStatus})</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Reverb, Tone, Cycle Limit & Full Engine Reset (A13):</span>
+              <label>
+                Reverb {safeA13ReverbMixPct}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={safeA13ReverbMixPct}
+                  onChange={(e) => {
+                    const val = Math.max(0, Math.min(100, Number(e.target.value) || 0));
+                    setA13ReverbMixPct(val);
+                    setA13DspStatus(`Reverb mix ${val}%`);
+                  }}
+                />
+              </label>
+              <label>
+                Tone {safeA13ToneCutoffPct}%:{' '}
+                <input
+                  type="range"
+                  min={10}
+                  max={100}
+                  step={5}
+                  value={safeA13ToneCutoffPct}
+                  onChange={(e) => {
+                    const val = Math.max(10, Math.min(100, Number(e.target.value) || 80));
+                    setA13ToneCutoffPct(val);
+                    setA13DspStatus(`Tone cutoff ${val}%`);
+                  }}
+                />
+              </label>
+              <label>
+                Cycle Limit:{' '}
+                <input
+                  type="number"
+                  min={0}
+                  max={16}
+                  value={safeA13TargetLoopCycles}
+                  onChange={(e) => {
+                    const val = Math.max(0, Math.min(16, Number(e.target.value) || 0));
+                    setA13TargetLoopCycles(val);
+                    setA13DspStatus(val === 0 ? 'Infinite loop cycles' : `Target cycles: ${val}`);
+                  }}
+                  style={{ width: '64px' }}
+                />
+              </label>
+              <button type="button" onClick={resetAllA13PlaybackEngine}>
+                Reset All A13
+              </button>
+              <span>{a13DspTelemetry}</span>
+              <span>({a13DspStatus})</span>
             </div>
           </span>
         </div>
