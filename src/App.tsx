@@ -6257,31 +6257,46 @@ const handleRhythmSearch = () => {
               <button onClick={() => setAutoAdvanceBar(v => !v)}>Auto Advance: {autoAdvanceBar ? 'ON' : 'OFF'}</button>
             </div>
           </div>}
-          {activeRibbonTab === 'Chords' && <>
-            <button onClick={() => handleInsertChordPreset('maj')}>＋ Major</button>
-            <button onClick={() => handleInsertChordPreset('min')}>＋ Minor</button>
-            <button onClick={() => handleInsertChordPreset('dom7')}>＋ Dominant 7</button>
-            <button onClick={() => handleInsertChordPreset('maj7')}>＋ Maj7</button>
-            <button onClick={() => handleInsertChordPreset('m7')}>＋ m7</button>
-            <button onClick={() => handleInsertChordPreset('dim7')}>＋ dim7</button>
-            <button onClick={() => handleInsertChordPreset('sus4')}>＋ sus4</button>
-            <button onClick={() => handleInsertChordPreset('add9')}>＋ add9</button>
-            <label>Root note
-              <select value={rootNote} onChange={e => setRootNote(e.target.value)}>
-                {['C', 'D', 'E', 'F', 'G', 'A', 'B', 'Bb', 'Eb', 'F#'].map(n => <option key={n} value={n}>{n}</option>)}
-              </select>
-            </label>
-            <button onClick={() => handleInsertScaleOrArp('scale')}>＋ Insert Scale</button>
-            <button onClick={() => handleInsertScaleOrArp('arp')}>＋ Insert Arpeggio</button>
-            <button onClick={() => setChordStackMode(v => !v)}>{chordStackMode ? 'Chord Stacking ON' : 'Stack Chord'}</button>
-          </>}
-          {activeRibbonTab === 'View' && <>
-            <button onClick={() => setPrintPreviewMode(v => !v)}>{printPreviewMode ? 'Exit Sheet View' : 'Sheet View'}</button>
-            <button onClick={() => setShowNoteLabels(v => !v)}>{showNoteLabels ? 'Hide Note Labels' : 'Show Note Labels'}</button>
-            <button onClick={() => setActiveStaff(0)}>Treble Staff</button>
-            <button onClick={() => setActiveStaff(1)}>Bass Staff</button>
-            <button onClick={() => setCompactToolbar(v => !v)}>{compactToolbar ? 'Full Bar' : 'Compact Bar'}</button>
-          </>}
+          {activeRibbonTab === 'Chords' && <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
+            <div role="group" aria-label="Chord Presets" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Chord Presets</span>
+              <button onClick={() => handleInsertChordPreset('maj')}>＋ Major</button>
+              <button onClick={() => handleInsertChordPreset('min')}>＋ Minor</button>
+              <button onClick={() => handleInsertChordPreset('dom7')}>＋ Dominant 7</button>
+              <button onClick={() => handleInsertChordPreset('maj7')}>＋ Maj7</button>
+              <button onClick={() => handleInsertChordPreset('m7')}>＋ m7</button>
+              <button onClick={() => handleInsertChordPreset('dim7')}>＋ dim7</button>
+              <button onClick={() => handleInsertChordPreset('sus4')}>＋ sus4</button>
+              <button onClick={() => handleInsertChordPreset('add9')}>＋ add9</button>
+            </div>
+            <div role="group" aria-label="Root Note, Scales, and Chord Stacking" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Root, Scales &amp; Stacking</span>
+              <label>Root note
+                <select value={rootNote} onChange={e => setRootNote(e.target.value)}>
+                  {['C', 'D', 'E', 'F', 'G', 'A', 'B', 'Bb', 'Eb', 'F#'].map(n => <option key={n} value={n}>{n}</option>)}
+                </select>
+              </label>
+              <button onClick={() => handleInsertScaleOrArp('scale')}>＋ Insert Scale</button>
+              <button onClick={() => handleInsertScaleOrArp('arp')}>＋ Insert Arpeggio</button>
+              <button onClick={() => setChordStackMode(v => !v)}>{chordStackMode ? 'Chord Stacking ON' : 'Stack Chord'}</button>
+            </div>
+          </div>}
+          {activeRibbonTab === 'View' && <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', width: '100%' }}>
+            <div role="group" aria-label="Sheet View and Note Labels" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Sheet &amp; Labels</span>
+              <button onClick={() => setPrintPreviewMode(v => !v)}>{printPreviewMode ? 'Exit Sheet View' : 'Sheet View'}</button>
+              <button onClick={() => setShowNoteLabels(v => !v)}>{showNoteLabels ? 'Hide Note Labels' : 'Show Note Labels'}</button>
+            </div>
+            <div role="group" aria-label="Active Staff Focus" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Active Staff</span>
+              <button onClick={() => setActiveStaff(0)}>Treble Staff</button>
+              <button onClick={() => setActiveStaff(1)}>Bass Staff</button>
+            </div>
+            <div role="group" aria-label="Toolbar Density" style={{ display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center', padding: '6px 10px', background: '#ffffff', border: '1px solid #e2e8f0', borderRadius: '6px' }}>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em', marginRight: '2px' }}>Toolbar Density</span>
+              <button onClick={() => setCompactToolbar(v => !v)}>{compactToolbar ? 'Full Bar' : 'Compact Bar'}</button>
+            </div>
+          </div>}
           {activeRibbonTab === 'Advanced' && <span style={{ color: '#475569', fontSize: '13px' }}>All original editing controls are available below.</span>}
         </div>
         {activeRibbonTab === 'Advanced' && (
