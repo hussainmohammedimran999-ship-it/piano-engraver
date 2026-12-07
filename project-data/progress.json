@@ -437,124 +437,124 @@
       "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A5.1.1": {
-      "status": "IMPLEMENTED",
-      "verification": "PENDING",
-      "notes": "Added handleCycleLastNoteAccidental with lower/raise controls on the Notations ribbon tab alongside articulations and ties."
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Implemented accidental cycling (flat/sharp) and articulation modifiers (Plain, staccato, accent, tenuto) on last event."
     },
     "A5.1.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Verified accidentals and articulations integrate with undo/redo, active staff selection, and JSON score persistence."
     },
     "A5.1.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A5.2.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Added measure expression markings (dolce, espressivo, cantabile, leggiero) and active state indicators on Notations ribbon."
     },
     "A5.2.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Verified measure dynamics, pedal toggles, and expression marks persist across measure selection and JSON export."
     },
     "A5.2.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A5.3.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Added slurStart and beamGroup toggles to toggleLastEventModifier with Slur and Beam buttons on Notations ribbon."
     },
     "A5.3.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Verified slur, tie, and beam modifiers work cleanly with undo/redo, staff selection, and JSON score export."
     },
     "A5.3.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A5.4.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Added toggleLastEventOrnament for trill, mordent, turn, and tremolo on last event with Notations ribbon controls."
     },
     "A5.4.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Verified ornament toggles integrate cleanly with measure editing, undo/redo, and score export."
     },
     "A5.4.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A5.5.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Added measure piano markings (una corda, tre corde, sostenuto, 8va, 8vb) with Notations ribbon toggles."
     },
     "A5.5.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Integrated piano markings into measureMarkings state, ScoreLibraryDocument persistence, and JSON export/import."
     },
     "A5.5.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A5.6.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Added repeat barline (start/end), volta endings (1./2.), and navigation symbols (D.C., D.S., Coda, Fine) on Notations ribbon."
     },
     "A5.6.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Integrated repeats, endings, and navigation marks into measureMarkings state, ScoreLibraryDocument persistence, and JSON import/export."
     },
     "A5.6.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A5.7.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Added per-measure vertical symbol lane offset controls (Lane Up/Down and Reset Lane) to avoid marking collisions."
     },
     "A5.7.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Integrated placementOffset into measureMarkings state and JSON score persistence alongside dynamics, pedal, and navigation marks."
     },
     "A5.7.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A6.1.1": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Added setActiveStaffClef supporting treble, bass, alto, tenor, treble-8va, and bass-8vb on activeStaff via Measures ribbon."
     },
     "A6.1.2": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Verified clef selection updates score.parts[0].staves per activeStaff and reflects active state in Measures ribbon."
     },
     "A6.1.3": {
-      "status": "NOT_STARTED",
-      "verification": "NOT_ASSESSED",
-      "notes": ""
+      "status": "TESTED",
+      "verification": "PASSED",
+      "notes": "Passed TypeScript check and Vite production build with zero errors."
     },
     "A6.2.1": {
       "status": "NOT_STARTED",
@@ -2532,5 +2532,5 @@
       "notes": ""
     }
   },
-  "updatedAt": 1796646695
+  "updatedAt": 1796664483
 }

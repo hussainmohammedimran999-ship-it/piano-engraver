@@ -71,7 +71,7 @@ type ScoreLibraryDocument = {
   title: string;
   composer: string;
   tempoBpm: number;
-  measureMarkings: Record<number, { dynamic?: string; pedal?: boolean }>;
+  measureMarkings: Record<number, { dynamic?: string; pedal?: boolean; expression?: string; pianoMarking?: string; repeat?: string; ending?: string; navigation?: string; placementOffset?: number }>;
   score: ScoreDocument;
   updatedAt: string;
 };
@@ -654,8 +654,98 @@ const playbackTimersRef = useRef<number[]>([]);
 
     
   const [selectedDynamic, setSelectedDynamic] = useState<string>('mf');
-  const [measureMarkings, setMeasureMarkings] = useState<Record<number, { dynamic?: string; pedal?: boolean }>>({});
+  const [measureMarkings, setMeasureMarkings] = useState<Record<number, { dynamic?: string; pedal?: boolean; expression?: string; pianoMarking?: string; repeat?: string; ending?: string; navigation?: string; placementOffset?: number }>>({});
   const jsonInputRef = useRef<HTMLInputElement | null>(null);
+
+  const setMeasurePianoMarking = (marking?: string) => {
+    setMeasureMarkings((prev) => ({
+      ...prev,
+      [rangeStartBar]: {
+        ...prev[rangeStartBar],
+        pianoMarking: marking,
+      },
+    }));
+    setStatusMsg(
+      marking
+        ? `Set piano marking (${marking}) on bar ${rangeStartBar + 1}.`
+        : `Cleared piano marking on bar ${rangeStartBar + 1}.`
+    );
+  };
+
+  const setActiveStaffClef = (clef: string) => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const staves = next.parts?.[0]?.staves;
+      if (Array.isArray(staves)) {
+        const target = staves.find((s: any) => s.index === activeStaff) ?? staves[activeStaff];
+        if (target) {
+          target.clef = clef;
+        }
+      }
+      return next;
+    });
+    setStatusMsg(`Set staff ${activeStaff + 1} clef to ${clef}.`);
+  };
+
+  const setMeasureRepeat = (repeat?: string) => {
+    setMeasureMarkings((prev) => ({
+      ...prev,
+      [rangeStartBar]: {
+        ...prev[rangeStartBar],
+        repeat,
+      },
+    }));
+    setStatusMsg(
+      repeat
+        ? `Set repeat (${repeat}) on bar ${rangeStartBar + 1}.`
+        : `Cleared repeat on bar ${rangeStartBar + 1}.`
+    );
+  };
+
+  const setMeasureEnding = (ending?: string) => {
+    setMeasureMarkings((prev) => ({
+      ...prev,
+      [rangeStartBar]: {
+        ...prev[rangeStartBar],
+        ending,
+      },
+    }));
+    setStatusMsg(
+      ending
+        ? `Set volta ending (${ending}) on bar ${rangeStartBar + 1}.`
+        : `Cleared volta ending on bar ${rangeStartBar + 1}.`
+    );
+  };
+
+  const setMeasureNavigation = (navigation?: string) => {
+    setMeasureMarkings((prev) => ({
+      ...prev,
+      [rangeStartBar]: {
+        ...prev[rangeStartBar],
+        navigation,
+      },
+    }));
+    setStatusMsg(
+      navigation
+        ? `Set navigation mark (${navigation}) on bar ${rangeStartBar + 1}.`
+        : `Cleared navigation mark on bar ${rangeStartBar + 1}.`
+    );
+  };
+
+  const adjustMeasurePlacementOffset = (deltaPx: number) => {
+    setMeasureMarkings((prev) => {
+      const current = prev[rangeStartBar]?.placementOffset ?? 0;
+      const nextOffset = deltaPx === 0 ? 0 : current + deltaPx;
+      setStatusMsg(`Set bar ${rangeStartBar + 1} symbol lane offset to ${nextOffset}px.`);
+      return {
+        ...prev,
+        [rangeStartBar]: {
+          ...prev[rangeStartBar],
+          placementOffset: nextOffset,
+        },
+      };
+    });
+  };
 
   const toggleMeasurePedal = () => {
     setMeasureMarkings((prev) => ({
@@ -676,6 +766,22 @@ const playbackTimersRef = useRef<number[]>([]);
         dynamic: dyn,
       },
     }));
+  };
+
+  const setMeasureExpression = (expr?: string) => {
+    setMeasureMarkings((prev) => {
+      const current = prev[rangeStartBar] ?? {};
+      const nextEntry = { ...current };
+      if (!expr) {
+        delete nextEntry.expression;
+      } else {
+        nextEntry.expression = expr;
+      }
+      return {
+        ...prev,
+        [rangeStartBar]: nextEntry,
+      };
+    });
   };
 
   const handleExportJson = () => {
@@ -1199,7 +1305,24 @@ const playbackTimersRef = useRef<number[]>([]);
     setStatusMsg(`Adjusted last note accidental (${step > 0 ? "♯ / raised" : "♭ / lowered"}).`);
   };
 
-  const toggleLastEventModifier = (kind: "articulation" | "tie", value?: "none" | "staccato" | "accent" | "tenuto") => {
+  const toggleLastEventOrnament = (kind: "trill" | "mordent" | "turn" | "tremolo") => {
+    setScore((prev: any) => {
+      const next = structuredClone(prev);
+      const measure = next.parts?.[0]?.measures?.[rangeStartBar];
+      const events = measure?.events?.filter((ev: any) => ev.staffIndex === activeStaff);
+      if (events?.length) {
+        const last = events[events.length - 1];
+        last.ornament = last.ornament === kind ? undefined : kind;
+      }
+      return next;
+    });
+    setStatusMsg(`Toggled ${kind} ornament on last event.`);
+  };
+
+  const toggleLastEventModifier = (
+    kind: "articulation" | "tie" | "slur" | "beam",
+    value?: "none" | "staccato" | "accent" | "tenuto"
+  ) => {
     if (kind === "articulation" && value) setActiveArticulation(value);
     if (kind === "tie") setTieNextNote((t) => !t);
 
@@ -1213,9 +1336,16 @@ const playbackTimersRef = useRef<number[]>([]);
           last.articulation = value === "none" ? undefined : value;
         }
         if (kind === "tie") last.tieStart = !last.tieStart;
+        if (kind === "slur") last.slurStart = !last.slurStart;
+        if (kind === "beam") {
+          last.beamGroup = last.beamGroup ? undefined : `beam-bar-${rangeStartBar + 1}-s${activeStaff}`;
+        }
       }
       return next;
     });
+
+    if (kind === "slur") setStatusMsg("Toggled slur start on last event.");
+    if (kind === "beam") setStatusMsg("Toggled beam grouping on last event.");
   };
 
   const handlePrevBar = () => {
@@ -2799,14 +2929,116 @@ const handleRhythmSearch = () => {
             <button onClick={handlePopLastEvent}>Remove Last Note</button>
           </>}
           {activeRibbonTab === 'Notations' && <>
-            {(['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const).map((dyn) =>
-              <button key={dyn} onClick={() => applyMeasureDynamic(dyn)}>{dyn}</button>)}
-            <button onClick={toggleMeasurePedal}>Pedal</button>
+            {(['pp', 'p', 'mp', 'mf', 'f', 'ff'] as const).map((dyn) => {
+              const active = (measureMarkings[rangeStartBar]?.dynamic ?? selectedDynamic) === dyn;
+              return (
+                <button
+                  key={dyn}
+                  type="button"
+                  onClick={() => applyMeasureDynamic(dyn)}
+                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {dyn}
+                </button>
+              );
+            })}
+            <button
+              type="button"
+              onClick={toggleMeasurePedal}
+              style={measureMarkings[rangeStartBar]?.pedal ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+            >
+              Pedal
+            </button>
+            {(['una corda', 'tre corde', 'sostenuto', '8va', '8vb'] as const).map((pm) => {
+              const active = measureMarkings[rangeStartBar]?.pianoMarking === pm;
+              return (
+                <button
+                  key={pm}
+                  type="button"
+                  onClick={() => setMeasurePianoMarking(active ? undefined : pm)}
+                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {pm}
+                </button>
+              );
+            })}
+            {(['start', 'end'] as const).map((rep) => {
+              const active = measureMarkings[rangeStartBar]?.repeat === rep;
+              return (
+                <button
+                  key={`rep-${rep}`}
+                  type="button"
+                  onClick={() => setMeasureRepeat(active ? undefined : rep)}
+                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {rep === 'start' ? 'Repeat |:' : 'Repeat :|'}
+                </button>
+              );
+            })}
+            {(['1.', '2.'] as const).map((endNum) => {
+              const active = measureMarkings[rangeStartBar]?.ending === endNum;
+              return (
+                <button
+                  key={`end-${endNum}`}
+                  type="button"
+                  onClick={() => setMeasureEnding(active ? undefined : endNum)}
+                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {`Ending ${endNum}`}
+                </button>
+              );
+            })}
+            {(['D.C.', 'D.S.', 'Coda', 'Fine'] as const).map((nav) => {
+              const active = measureMarkings[rangeStartBar]?.navigation === nav;
+              return (
+                <button
+                  key={`nav-${nav}`}
+                  type="button"
+                  onClick={() => setMeasureNavigation(active ? undefined : nav)}
+                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {nav}
+                </button>
+              );
+            })}
+            <button type="button" onClick={() => adjustMeasurePlacementOffset(-6)}>
+              Lane Up (-6px)
+            </button>
+            <button type="button" onClick={() => adjustMeasurePlacementOffset(6)}>
+              Lane Down (+6px)
+            </button>
+            <button
+              type="button"
+              onClick={() => adjustMeasurePlacementOffset(0)}
+              style={(measureMarkings[rangeStartBar]?.placementOffset ?? 0) !== 0 ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+            >
+              {`Reset Lane (${measureMarkings[rangeStartBar]?.placementOffset ?? 0}px)`}
+            </button>
+            {(['dolce', 'espressivo', 'cantabile', 'leggiero'] as const).map((expr) => {
+              const active = measureMarkings[rangeStartBar]?.expression === expr;
+              return (
+                <button
+                  key={expr}
+                  type="button"
+                  onClick={() => setMeasureExpression(active ? undefined : expr)}
+                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {expr}
+                </button>
+              );
+            })}
             {(['none', 'staccato', 'accent', 'tenuto'] as const).map((art) =>
               <button key={art} onClick={() => toggleLastEventModifier('articulation', art)}>
                 {art === 'none' ? 'Plain' : art}
               </button>)}
             <button onClick={() => toggleLastEventModifier('tie')}>Tie</button>
+            <button type="button" onClick={() => toggleLastEventModifier('slur')}>Slur</button>
+            <button type="button" onClick={() => toggleLastEventModifier('beam')}>Beam</button>
+            {(['trill', 'mordent', 'turn', 'tremolo'] as const).map((orn) => (
+              <button key={orn} type="button" onClick={() => toggleLastEventOrnament(orn)}>
+                {orn}
+              </button>
+            ))}
             <button onClick={() => handleCycleLastNoteAccidental(-1)}>♭ Lower</button>
             <button onClick={() => handleCycleLastNoteAccidental(1)}>♯ Raise</button>
             <button
@@ -2855,6 +3087,22 @@ const handleRhythmSearch = () => {
             </span>
           </>}
           {activeRibbonTab === 'Measures' && <>
+            {(['treble', 'bass', 'alto', 'tenor', 'treble-8va', 'bass-8vb'] as const).map((clef) => {
+              const currentClef =
+                score?.parts?.[0]?.staves?.find((s: any) => s.index === activeStaff)?.clef ??
+                (activeStaff === 0 ? 'treble' : 'bass');
+              const active = currentClef === clef;
+              return (
+                <button
+                  key={clef}
+                  type="button"
+                  onClick={() => setActiveStaffClef(clef)}
+                  style={active ? { fontWeight: 700, outline: '2px solid #2563eb' } : undefined}
+                >
+                  {`Clef: ${clef}`}
+                </button>
+              );
+            })}
             <button onClick={handlePrevBar}>◀ Previous Bar</button>
             <button onClick={handleNextBar}>Next Bar ▶</button>
             <button onClick={handleInsertMeasureAfter}>＋ Insert Bar</button>
