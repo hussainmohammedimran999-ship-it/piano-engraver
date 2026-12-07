@@ -3672,6 +3672,25 @@ const playbackTimersRef = useRef<number[]>([]);
 
   const a13AudioDiagnostics = `Hum:${safeA13HumanizeMs}ms | Ped:${a13DamperPedalMode} | Rate:${safeA13TempoScalePct}% | Voice:${a13VoiceFocusMode}`;
 
+  const [a13MasterGainPct, setA13MasterGainPct] = useState<number>(100);
+  const [a13StereoPanPct, setA13StereoPanPct] = useState<number>(0);
+  const [a13MaxVoices, setA13MaxVoices] = useState<number>(64);
+  const [a13LoopCountInEnabled, setA13LoopCountInEnabled] = useState<boolean>(false);
+  const [a13OutputBusStatus, setA13OutputBusStatus] = useState<string>('Output Bus Ready');
+
+  const safeA13MasterGainPct = Math.max(0, Math.min(150, Math.round(a13MasterGainPct)));
+  const safeA13StereoPanPct = Math.max(-100, Math.min(100, Math.round(a13StereoPanPct)));
+  const safeA13MaxVoices = Math.max(16, Math.min(128, Math.round(a13MaxVoices)));
+
+  const panLabel =
+    safeA13StereoPanPct === 0
+      ? 'C'
+      : safeA13StereoPanPct < 0
+        ? `L${Math.abs(safeA13StereoPanPct)}`
+        : `R${safeA13StereoPanPct}`;
+
+  const a13OutputBusReadout = `Gain:${safeA13MasterGainPct}% | Pan:${panLabel} | Voices:${safeA13MaxVoices} | LoopCI:${a13LoopCountInEnabled ? 'ON' : 'OFF'}`;
+
   const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
   const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
@@ -5779,6 +5798,71 @@ const handleRhythmSearch = () => {
               </button>
               <span>{a13AudioDiagnostics}</span>
               <span>({a13DiagnosticsStatus})</span>
+            </div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginTop: '8px' }}>
+              <span>Output Bus, Pan, Voices & Loop Count-In (A13):</span>
+              <label>
+                Master Gain {safeA13MasterGainPct}%:{' '}
+                <input
+                  type="range"
+                  min={0}
+                  max={150}
+                  step={5}
+                  value={safeA13MasterGainPct}
+                  onChange={(e) => {
+                    const val = Math.max(0, Math.min(150, Number(e.target.value) || 0));
+                    setA13MasterGainPct(val);
+                    setA13OutputBusStatus(`Master gain ${val}%`);
+                  }}
+                />
+              </label>
+              <label>
+                Pan {panLabel}:{' '}
+                <input
+                  type="range"
+                  min={-100}
+                  max={100}
+                  step={5}
+                  value={safeA13StereoPanPct}
+                  onChange={(e) => {
+                    const val = Math.max(-100, Math.min(100, Number(e.target.value) || 0));
+                    setA13StereoPanPct(val);
+                    setA13OutputBusStatus(`Pan set to ${val}`);
+                  }}
+                />
+              </label>
+              <label>
+                Voice Cap:{' '}
+                <select
+                  value={safeA13MaxVoices}
+                  onChange={(e) => {
+                    const val = Math.max(16, Math.min(128, Number(e.target.value) || 64));
+                    setA13MaxVoices(val);
+                    setA13OutputBusStatus(`Max voices: ${val}`);
+                  }}
+                >
+                  {[16, 32, 64, 96, 128].map((cap) => (
+                    <option key={cap} value={cap}>
+                      {cap} Voices
+                    </option>
+                  ))}
+                </select>
+              </label>
+              <button
+                type="button"
+                aria-pressed={a13LoopCountInEnabled}
+                onClick={() => {
+                  setA13LoopCountInEnabled((prev) => {
+                    const next = !prev;
+                    setA13OutputBusStatus(`Loop count-in ${next ? 'enabled' : 'disabled'}`);
+                    return next;
+                  });
+                }}
+              >
+                {a13LoopCountInEnabled ? 'Loop Count-In: ON' : 'Loop Count-In: OFF'}
+              </button>
+              <span>{a13OutputBusReadout}</span>
+              <span>({a13OutputBusStatus})</span>
             </div>
           </span>
         </div>
