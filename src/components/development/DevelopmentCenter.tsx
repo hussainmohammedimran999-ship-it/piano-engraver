@@ -433,12 +433,48 @@ export function DevelopmentCenter({ onBack }: { onBack: () => void }) {
                 <span>{filteredAspects.length} / 22</span>
               </div>
 
-              <input
-                className="dev-search"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search aspects, topics or tasks..."
-              />
+              <div
+                role="group"
+                aria-label="Roadmap Filter and Tree Controls"
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  alignItems: 'center',
+                  gap: '6px',
+                  padding: '6px 8px',
+                  background: '#ffffff',
+                  border: '1px solid #e2e8f0',
+                  borderRadius: '6px',
+                  marginBottom: '8px',
+                }}
+              >
+                <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                  Filter &amp; Tree
+                </span>
+                <input
+                  className="dev-search"
+                  style={{ flex: '1 1 180px', marginBottom: 0 }}
+                  value={search}
+                  onChange={(event) => setSearch(event.target.value)}
+                  placeholder="Search aspects, topics or tasks..."
+                />
+                {search && (
+                  <button
+                    type="button"
+                    className="dev-button secondary"
+                    onClick={() => setSearch('')}
+                  >
+                    Clear
+                  </button>
+                )}
+                <button
+                  type="button"
+                  className="dev-button secondary"
+                  onClick={() => setExpanded({})}
+                >
+                  Collapse all
+                </button>
+              </div>
 
               <div className="dev-tree-legend">
                 <span>Hierarchy</span>
@@ -473,36 +509,71 @@ export function DevelopmentCenter({ onBack }: { onBack: () => void }) {
                     Record the actual implementation and verification state of this task.
                   </p>
 
-                  <label htmlFor="dev-status">Implementation status</label>
-                  <select
-                    id="dev-status"
-                    value={selectedTask.status}
-                    onChange={(event) => updateTask('status', event.target.value)}
+                  <div
+                    role="group"
+                    aria-label="Task Status and Verification"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '6px',
+                      padding: '8px',
+                      background: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '6px',
+                      marginBottom: '8px',
+                    }}
                   >
-                    {statusOptions.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      Status &amp; Verification
+                    </span>
+                    <label htmlFor="dev-status">Implementation status</label>
+                    <select
+                      id="dev-status"
+                      value={selectedTask.status}
+                      onChange={(event) => updateTask('status', event.target.value)}
+                    >
+                      {statusOptions.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
 
-                  <label htmlFor="dev-verification">Verification result</label>
-                  <select
-                    id="dev-verification"
-                    value={selectedTask.verification}
-                    onChange={(event) => updateTask('verification', event.target.value)}
+                    <label htmlFor="dev-verification">Verification result</label>
+                    <select
+                      id="dev-verification"
+                      value={selectedTask.verification}
+                      onChange={(event) => updateTask('verification', event.target.value)}
+                    >
+                      {verificationOptions.map((option) => (
+                        <option key={option.value} value={option.value}>{option.label}</option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div
+                    role="group"
+                    aria-label="Implementation Notes"
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '6px',
+                      padding: '8px',
+                      background: '#ffffff',
+                      border: '1px solid #e2e8f0',
+                      borderRadius: '6px',
+                    }}
                   >
-                    {verificationOptions.map((option) => (
-                      <option key={option.value} value={option.value}>{option.label}</option>
-                    ))}
-                  </select>
-
-                  <label htmlFor="dev-notes">Implementation notes</label>
-                  <textarea
-                    id="dev-notes"
-                    rows={6}
-                    value={selectedTask.notes}
-                    onChange={(event) => updateTask('notes', event.target.value)}
-                    placeholder="Record what was implemented, tested, or still needs work..."
-                  />
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#475569', textTransform: 'uppercase', letterSpacing: '0.04em' }}>
+                      Notes
+                    </span>
+                    <label htmlFor="dev-notes">Implementation notes</label>
+                    <textarea
+                      id="dev-notes"
+                      rows={6}
+                      value={selectedTask.notes}
+                      onChange={(event) => updateTask('notes', event.target.value)}
+                      placeholder="Record what was implemented, tested, or still needs work..."
+                    />
+                  </div>
 
                   <div className="dev-verification-rule">
                     Verified progress counts only when the task is marked Tested or Completed
