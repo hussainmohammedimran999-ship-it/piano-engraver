@@ -2820,43 +2820,6 @@ const playbackTimersRef = useRef<number[]>([]);
     });
   };
 
-  useEffect(() => {
-    if (!isPlaying || typeof window === "undefined") {
-      return;
-    }
-    const intervalId = window.setInterval(() => {
-      setCountInBeatsRemaining((prevCountIn) => {
-        if (prevCountIn > 1) {
-          const remaining = prevCountIn - 1;
-          const beatInBar =
-            ((safeCountInBars * effectiveBeatsPerMeasure - remaining) % effectiveBeatsPerMeasure) + 1;
-          triggerWebAudioPulse(beatInBar);
-          return remaining;
-        }
-        setPlaybackBeat((prevBeat) => {
-          const nextBeat = prevBeat < effectiveBeatsPerMeasure ? prevBeat + 1 : 1;
-          if (nextBeat === 1) {
-            setPlaybackMeasure((prevMeasure) => {
-              if (prevMeasure >= safeEndMeasure) {
-                if (loopPlayback) {
-                  return 1;
-                }
-                setIsPlaying(false);
-                return safeEndMeasure;
-              }
-              return prevMeasure + 1;
-            });
-          }
-          triggerWebAudioPulse(nextBeat);
-          return nextBeat;
-        });
-        return 0;
-      });
-    }, scaledBeatMs);
-    return () => {
-      window.clearInterval(intervalId);
-    };
-  }, [isPlaying, scaledBeatMs, swingBeatMs, safeSwingFeelPct, effectiveBeatsPerMeasure, loopPlayback, safeEndMeasure, safeCountInBars, chordAuditionEnabled, playbackMeasure, safeTrebleGain, safeBassGain]);
 
   const [loopPlayback, setLoopPlayback] = useState<boolean>(true);
   const [playbackEndMeasure, setPlaybackEndMeasure] = useState<number>(8);
@@ -3009,6 +2972,44 @@ const playbackTimersRef = useRef<number[]>([]);
     80,
     Math.round(scaledBeatMs * (1 + (safeSwingFeelPct / 100) * 0.35))
   );
+
+  useEffect(() => {
+    if (!isPlaying || typeof window === "undefined") {
+      return;
+    }
+    const intervalId = window.setInterval(() => {
+      setCountInBeatsRemaining((prevCountIn) => {
+        if (prevCountIn > 1) {
+          const remaining = prevCountIn - 1;
+          const beatInBar =
+            ((safeCountInBars * effectiveBeatsPerMeasure - remaining) % effectiveBeatsPerMeasure) + 1;
+          triggerWebAudioPulse(beatInBar);
+          return remaining;
+        }
+        setPlaybackBeat((prevBeat) => {
+          const nextBeat = prevBeat < effectiveBeatsPerMeasure ? prevBeat + 1 : 1;
+          if (nextBeat === 1) {
+            setPlaybackMeasure((prevMeasure) => {
+              if (prevMeasure >= safeEndMeasure) {
+                if (loopPlayback) {
+                  return 1;
+                }
+                setIsPlaying(false);
+                return safeEndMeasure;
+              }
+              return prevMeasure + 1;
+            });
+          }
+          triggerWebAudioPulse(nextBeat);
+          return nextBeat;
+        });
+        return 0;
+      });
+    }, scaledBeatMs);
+    return () => {
+      window.clearInterval(intervalId);
+    };
+  }, [isPlaying, scaledBeatMs, swingBeatMs, safeSwingFeelPct, effectiveBeatsPerMeasure, loopPlayback, safeEndMeasure, safeCountInBars, chordAuditionEnabled, playbackMeasure, safeTrebleGain, safeBassGain]);
 
   const [metronomeVolumePct, setMetronomeVolumePct] = useState<number>(75);
   const [downbeatAccentPct, setDownbeatAccentPct] = useState<number>(40);
@@ -3247,6 +3248,8 @@ const playbackTimersRef = useRef<number[]>([]);
     100,
     Math.min(15000, Math.round((60000 / activeTempoBpm) * safeSceneGlideBeats))
   );
+  const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
+  const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
   const effectiveSceneGlideMs = sceneGlideTempoSync ? tempoSyncedGlideMs : safeSceneGlideMs;
 
   const A13_GLIDE_SWING_PRESETS = [0, 25, 50, 67, 100] as const;
@@ -3743,9 +3746,7 @@ const playbackTimersRef = useRef<number[]>([]);
   };
 
 
-  const [sceneGlideMs, setSceneGlideMs] = useState<number>(1200);
   const [isSceneGliding, setIsSceneGliding] = useState<boolean>(false);
-  const safeSceneGlideMs = Math.max(250, Math.min(5000, Math.round(sceneGlideMs)));
   const sceneGlideTimerRef = useRef<number | null>(null);
 
   const stopSceneGlide = () => {
@@ -6845,19 +6846,3 @@ const handleRhythmSearch = () => {
     </div>
   );
 }
-
-
-
-  const a13LoopSnapshot = computeA13LoopTransportState({
-    measureLoopEnabled: a13Config.measureLoopEnabled,
-    loopStartMeasure: a13Config.loopStartMeasure,
-    loopEndMeasure: a13Config.loopEndMeasure,
-    loopCountInEnabled: a13Config.loopCountInEnabled,
-    returnToLoopStartOnStop: a13Config.returnToLoopStartOnStop,
-    targetLoopCycles: a13Config.targetLoopCycles,
-    currentMeasure: a13Config.loopStartMeasure,
-    completedCycles: 0,
-    inCountIn: a13Config.loopCountInEnabled,
-    isPlaying: false,
-  });
-  void a13LoopSnapshot;
